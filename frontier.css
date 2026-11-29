@@ -1,0 +1,78 @@
+#frontier {
+  max-width: 1240px;
+  scroll-margin-top: 180px;
+  padding-bottom: 3rem;
+}
+#frontier figure { margin: 0; }
+#frontier h1, #frontier h2, #frontier h3 { line-height: 1.28; }
+#frontier h1 {
+  font: clamp(48px, 6.5vw, 88px)/1.1 var(--pixel);
+  color: var(--sun);
+  margin: .18em 0 .35em;
+}
+#frontier h2 { font-size: clamp(23px, 3vw, 34px); }
+#frontier h3 { font-size: 20px; }
+#frontier p:not(.course) { color: #c9d8db; line-height: 1.85; }
+#frontier a { color: var(--mint); text-underline-offset: .25em; }
+.front-intro, .front-attention, .front-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(18px, 3vw, 46px);
+}
+.front-intro { padding-block: clamp(30px, 5vw, 72px); }
+.front-intro h2 + p, .front-section p { margin-top: .85em; }
+.front-score, .front-attention, .front-methods section {
+  padding: clamp(16px, 2.6vw, 35px);
+  border: 1px solid var(--line);
+  background-color: var(--panel);
+}
+.front-score {
+  border-top: 4px solid var(--mint);
+  background-image: linear-gradient(#78e4cd0d 1px, transparent 1px), linear-gradient(90deg, #78e4cd0d 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.front-score strong { display: block; color: var(--mint); font: bold clamp(50px, 6vw, 82px)/1.15 var(--mono); }
+.front-score strong span { font-size: .46em; }
+.score-line { display: grid; grid-template-columns: 5em 1fr 6ch; align-items: center; gap: .6em; font-size: .95rem; }
+.front-score p { margin-bottom: 1.1rem; }
+.score-line i { height: 12px; background: linear-gradient(to right, var(--mint) var(--rate), #2e4653 var(--rate)); }
+.score-line.mean i { background: linear-gradient(to right, var(--sun) var(--rate), #2e4653 var(--rate)); }
+.score-line b { text-align: right; font-family: var(--mono); }
+.front-score a { display: inline-block; margin-top: 1em; }
+.front-section { padding-block: clamp(26px, 4vw, 52px); border-top: 1px solid var(--line); }
+.front-section > p { max-width: 92ch; }
+.front-section h2 { color: #edfaf2; }
+.front-geometry { display: grid; grid-template-columns: 1.65fr 1fr 1fr; gap: 12px; margin-block: 22px; }
+.front-geometry figure { display: grid; grid-template-rows: 1fr auto; background: #0c1d29; border: 1px solid var(--line); }
+.front-geometry figure > div { display: grid; place-items: center; padding: 12px; background: repeating-linear-gradient(0deg,#132632 0 1px,transparent 1px 16px); }
+.front-geometry img { width: 100%; height: auto; display: block; align-self: center; }
+.front-geometry figure > div img { max-width: 224px; }
+.front-geometry figcaption { padding: 8px 12px; border-top: 1px solid var(--line); }
+.front-refs { display: flex; flex-wrap: wrap; gap: .5em 1.4em; }
+.front-attention, .front-methods { margin: 1.3em 0; }
+.front-attention { border-left: 4px solid var(--mint); }
+.front-queries { display: flex; gap: 8px; margin-top: 14px; }
+.front-queries button { min-width: 46px; height: 44px; background: #0d1e2a; border: 1px solid var(--line); font: bold 18px var(--mono); }
+.front-queries button[aria-pressed="true"] { color: #0b282a; background: var(--mint); }
+#front-weights { margin-top: 16px; }
+.weight-row { display: grid; grid-template-columns: 2ch 1fr 6ch; gap: .8em; align-items: center; font-family: var(--mono); }
+.weight-row meter { width: 100%; height: 20px; accent-color: var(--mint); }
+.weight-row meter::-webkit-meter-optimum-value { background: var(--mint); }
+.weight-row b { text-align: right; }
+.front-methods { align-items: stretch; gap: 16px; }
+.front-methods section { border-top: 3px solid var(--mint); }
+.front-methods section + section { border-top-color: var(--sun); }
+#frontier code { color: #ffdf8c; overflow-wrap: anywhere; }
+@media (min-width: 901px) and (max-width: 1100px) {
+  header .bar { grid-template-columns: 1fr; justify-items: center; gap: 8px; padding-block: 10px; }
+  header .brand { justify-self: center; }
+}
+@media (max-width: 760px) {
+  .front-intro, .front-methods, .front-attention { grid-template-columns: 1fr; }
+  .front-geometry { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .front-geometry figure:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 450px) {
+  header nav { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; max-width: 360px; }
+}

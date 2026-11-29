@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#0c1826" />
+    <meta
+      name="description"
+      content="人工智能概论车牌识别互动实验。从 20 张实拍照片中选图，给照片标注车牌，看模型在固定测试图上定位、裁切与读号。"
+    />
+    <title>下一辆，请进！ · 车牌识别实验</title>
+    <link rel="icon" href="assets/pixel-car.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="frontier.css" />
+    <script defer src="frontier.js"></script>
+    <script defer src="vendor/ort.wasm.min.js"></script>
+    <script defer src="vision.js"></script>
+    <script defer src="sequence-analysis.js"></script>
+    <script defer src="decoder.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#home"
+          ><img src="assets/pixel-car.png" alt="" />下一辆，请进！</a
+        >
+        <nav aria-label="主要导航">
+          <a href="#home">首页</a><a href="#lab">天眼觉醒</a
+          ><a href="#decode">零号译码室</a><a href="#frontier">幻瞳天枢</a>
+        </nav>
+      </div>
+    </header>
+    <main id="home" class="wrap">
+      <section class="cover" aria-labelledby="cover-title">
+        <img
+          class="cover-art"
+          src="assets/night-gate.webp"
+          fetchpriority="high"
+          alt="像素雨夜里，黄色小车停在校园门岗的扫描灯下。"
+        />
+        <div class="cover-copy">
+          <p class="course">人工智能概论 · 第 22 章</p>
+          <h1 id="cover-title">下一辆，<br /><span>请进！</span></h1>
+          <p class="lead">教 AI 在照片里找到车牌，<br />再读出上面的号码。</p>
+          <a class="launch" href="#lab"
+            >进入天眼觉醒 <span aria-hidden="true">▶</span></a
+          >
+        </div>
+      </section>
+      <section class="brief">
+        <div>
+          <p class="course">作业介绍</p>
+          <h2>亲手训练你的<br />车牌检测器</h2>
+        </div>
+        <div class="brief-copy">
+          <p>
+            我们把 YOLOv8n
+            引入了这次车牌识别作业。它先从照片中提取图像特征，接下来由你教模型判断：车牌到底在哪里？
+          </p>
+          <p>
+            从 20 张实拍照片中选图，给照片里的车牌画框。每确认一张，浏览器就用你的标注训练出一组属于你的检测头权重。看同一辆测试车上的预测框移到哪里，再看框里的号码读对了没有。
+          </p>
+        </div>
+      </section>
+    </main>
+    <main class="wrap" id="lab" hidden>
+      <section class="intro">
+        <div>
+          <h1>天眼觉醒</h1>
+        </div>
+        <div class="progress">
+          <strong id="count">0 / 20</strong><span>已标注的训练图</span>
+          <div id="bars" aria-hidden="true"></div>
+        </div>
+      </section>
+      <p id="status" role="status">正在载入本地模型和样本…</p>
+      <button id="retry" hidden>重新载入</button>
+      <div class="panels">
+        <section class="card">
+          <div class="cardhead">
+            <div>
+              <h2>训练图标注</h2>
+            </div>
+            <select id="sample" aria-label="选择训练图"></select>
+          </div>
+          <canvas
+            id="train"
+            width="720"
+            height="448"
+            tabindex="0"
+            aria-label="训练图。在照片上拖动绘制车牌框，拖动角点调整。也可以使用下方坐标输入。"
+          ></canvas>
+          <div class="pad">
+            <div class="caption">
+              <span id="scene"></span><span>拖动绘框 · 拖角缩放</span>
+            </div>
+            <div class="cropRow">
+              <div class="mini" id="userCrop"></div>
+              <div>
+                <small>标注裁图</small>
+                <p id="boxSize">请框住完整车牌</p>
+              </div>
+            </div>
+            <button class="readCrop" id="readCrop" disabled>试读我的框</button>
+            <output id="trial"></output>
+            <details class="coords">
+              <summary>精确调整坐标</summary>
+              <div id="fields"></div>
+            </details>
+            <button class="primary" id="submit" disabled>
+              确认标注并检测 <span>→</span>
+            </button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="cardhead">
+            <div>
+              <h2>固定测试图</h2>
+            </div>
+            <label class="check"
+              ><input id="truth" type="checkbox" /> 显示标准框</label
+            >
+          </div>
+          <canvas
+            id="test"
+            width="720"
+            height="448"
+            aria-label="固定测试图及检测结果"
+          ></canvas>
+          <div class="pad">
+            <div class="caption">
+              <span class="legend"><b></b> 本轮 <i></i> 上轮</span
+              ><span id="roundLabel">等待第一张标注</span>
+            </div>
+            <div class="metrics">
+              <div><small>检测置信度</small><strong id="score">—</strong></div>
+              <div>
+                <small>框重合度 · IoU</small><strong id="overlap">—</strong>
+              </div>
+            </div>
+            <div class="cropRow ocr">
+              <div class="mini" id="modelCrop"></div>
+              <div>
+                <small>裁图 OCR 读数</small><strong id="text">—</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section class="record" id="record">
+        <div>
+          <h2>轮次记录</h2>
+        </div>
+        <div id="history" aria-label="选择检测轮次"></div>
+        <p id="historyNote"></p>
+        <canvas
+          id="trend"
+          width="720"
+          height="112"
+          aria-label="固定测试图各轮框重合度变化，可通过轮次按钮查看精确数值"
+        ></canvas>
+      </section>
+      <section id="backbone" class="lab-theory" aria-labelledby="backbone-title">
+        <h2 id="backbone-title">天眼解剖室</h2>
+        <p>你画的是一个框，模型收到的却是上千个位置的特征。沿着刚才的检测过程，拆开看一张照片怎样变成四个框坐标。</p>
+
+        <h3>卷积怎样看见一条边？</h3>
+        <p>看左图车牌上白字与蓝底的交界。把灰度图上一小块像素与右侧的 3 × 3 卷积核逐项相乘，再把九项加起来。如果这一块亮度均匀，左右两列的贡献会抵消；如果亮度从左到右突变，响应的绝对值就会变大。同一组系数滑过整幅图，这叫权重共享。</p>
+        <div class="feature-view">
+          <figure><img src="assets/scene-12.jpg" id="feature-photo" width="720" height="448" loading="lazy" alt="白色汽车尾部，蓝色车牌向右上方倾斜"><figcaption>同一张实拍图 · 原始画面</figcaption></figure>
+          <figure><img src="assets/lab-sobel-x.webp" id="feature-map" width="360" height="224" loading="lazy" alt="水平亮度梯度的绝对值，较亮的位置有较强的左右亮度变化"><figcaption><label for="feature-choice">观察视图</label> <select id="feature-choice"><option value="sobel">卷积示范 · Sobel 边缘</option><option value="6">YOLO 特征 · 通道 6</option><option value="60">YOLO 特征 · 通道 60</option></select></figcaption></figure>
+        </div>
+        <div class="feature-reading" aria-live="polite">
+          <pre id="feature-values" aria-label="当前视图对应的卷积核或特征图尺寸">−1   0  +1
+−2   0  +2
+−1   0  +1</pre>
+          <p id="feature-note">Sobel 是教学用的手工卷积核。右图显示响应的绝对值：白色越亮，左右亮度差越大。车牌笔画和后备厢接缝都会发亮，单靠这一层还分不出哪里是车牌。</p>
+        </div>
+
+        <h3>YOLO 怎样一次查看整张照片？</h3>
+        <p>早期 YOLO 把检测写成一次整图预测：网络保留特征的位置，在不同位置同时估计“这里有什么、框在哪里”。标准 YOLOv8 会融合 P3、P4、P5 三种尺度的特征。本站截取 YOLOv8n 主干的前五个模块，在 P3 接上由你训练的单类别检测头。</p>
+        <ol class="feature-flow" aria-label="本站检测器的特征尺寸变化">
+          <li><strong>720 × 448</strong>原始照片</li><li><strong>360 × 224</strong>RGB 网络输入</li><li><strong>45 × 28 × 64</strong>P3 空间网格与通道</li><li><strong>1,260 个位置</strong>逐位置打分、估框</li>
+        </ol>
+        <p>输入经过三次步幅为 2 的卷积，P3 上相邻两格的中心在输入图上相距 8 像素，折回原图就是 16 像素。这是采样间距。每格实际能“看见”的范围叫<strong>感受野</strong>，随着卷积层叠加，它可以覆盖相邻多格。切到右图两个真实 P3 通道，你能看到同一位置产生了不同响应。</p>
+
+        <h3>你画的框，怎样改变下一轮预测？</h3>
+        <p>检测头把每格左、中、右三个位置各自的 64 维特征拼起来，再添一个常数，得到 193 维向量 <i>f</i>。你的标注把中心附近的格子标为正例，把框外较远的格子标为负例。每次更新还会抽取三个背景候选，挑出当前得分最高的一个，让模型重点纠正容易误认的背景。</p>
+        <div class="learning-rule"><code>p = σ(w · f)<br>w ← w + 0.09 (y − p) f</code><p>这里的 <i>p</i> 是车牌分数，<i>y</i> 是标注给出的 0 或 1。如果一个背景格得到 0.8 分，更新方向就是 −0.072<i>f</i>；若它是正例，则是 +0.018<i>f</i>。这解释了为什么同一块车身被你框进去或留在框外，会给模型相反的学习信号。</p></div>
+        <p>另外四组权重学习中心偏移和宽高。宽度目标写成 ln(框宽 / 160)，推理时再用指数还原；这样同样的相对缩放对应同样的目标变化。检测器从得分最高的 16 个位置里，保留靠近峰值且分数足够高的候选，用分数的四次方加权合框。最后显示的置信度取最高位置分数，IoU 则比较合成框与标准框。因此，一轮训练可能让置信度上升，却把框画得更偏。</p>
+        <p class="theory-sources"><a href="https://arxiv.org/abs/1506.02640">YOLO 原论文 ↗</a><a href="https://github.com/ultralytics/ultralytics/blob/v8.3.40/ultralytics/cfg/models/v8/yolov8.yaml">YOLOv8 官方结构配置 ↗</a></p>
+      </section>
+      <details id="method">
+        <summary>实验原理与素材来源</summary>
+        <div class="method">
+          <article>
+            <h3>模型学了什么？</h3>
+            <p>
+              YOLOv8n
+              前五层提取图像特征。每轮用你已确认的框训练轻量检测头，学习判断车牌位置、估计宽高。修改标注会从同一起点重训。固定测试图始终只用于观察。
+            </p>
+          </article>
+          <article>
+            <h3>怎样读结果？</h3>
+            <p>
+              置信度是模型给候选位置的分数。IoU
+              是预测框与标准框的交集面积除以并集面积。两者可能朝不同方向变化。低于
+              50% 的预测显示为未检出。
+            </p>
+          </article>
+          <article>
+            <h3>字符从哪里来？</h3>
+            <p>
+              浏览器按预测框裁图，交给中文车牌序列识别网络，用 CTC
+              解码输出字符。框里缺字、倾斜或模糊都可能让读数出错。照片来自 CCPD
+              公开样例，模型及许可见仓库 README。
+            </p>
+          </article>
+        </div>
+      </details>
+    </main>
+    <main id="decode" class="wrap" hidden>
+      <section class="intro">
+        <h1>零号译码室</h1>
+        <label
+          >车牌样本
+          <select id="signalSample">
+            <option>车尾近景</option>
+            <option>夜间车牌</option>
+            <option>倾斜车牌</option>
+          </select></label
+        >
+      </section>
+      <p class="signal-intro">
+        一张车牌，怎样变成一串文字？沿着模型的输出序列，逐步看它写下号码。
+      </p>
+      <p id="signalStatus" role="status"></p>
+      <button id="signalRetry" hidden>重试识别</button>
+      <div id="signalView" hidden>
+        <div class="signal-grid">
+          <section class="signal-card">
+            <h2>模型看到的图</h2>
+            <figure class="signal-image">
+              <canvas
+                id="signalCrop"
+                width="168"
+                height="48"
+                aria-label="当前送入识别模型的车牌图像"
+              ></canvas>
+            </figure>
+            <p>输入尺寸 168 × 48 像素</p>
+          </section>
+          <section class="signal-card">
+            <h2>这一步的候选</h2>
+            <div id="signalRanks"></div>
+          </section>
+        </div>
+        <section class="signal-card transport">
+          <h2>字符轨迹</h2>
+          <p>点选任意一格，或播放整条序列。</p>
+          <div id="signalStrip" aria-label="逐步查看输出"></div>
+          <label class="signal-scrub"
+            ><span id="stepLabel"></span
+            ><input
+              type="range"
+              min="0"
+              value="0"
+              id="signalStep"
+              aria-label="识别时间步"
+          /></label>
+          <div class="signal-buttons">
+            <button id="stepBack">上一步</button
+            ><button id="signalPlay">播放</button
+            ><button id="stepNext">下一步</button>
+          </div>
+          <div class="signal-output">
+            <div>
+              <h3>已拼出的号码</h3>
+              <output id="signalText"></output>
+            </div>
+            <p id="signalRule"></p>
+          </div>
+        </section>
+        <section
+          class="analysis-panel signal-card"
+          aria-labelledby="analysisTitle"
+        >
+          <h2 id="analysisTitle">序列解码 · 进阶分析</h2>
+          <p>
+            同一张车牌上，模型在哪一步最犹豫？点选图中的时间步，可以沿着回放找到它。
+          </p>
+          <div class="analysis-grid">
+            <div>
+              <h3>字符后验热力图</h3>
+              <p>
+                每列是一个时间步。颜色越亮，该字符的模型概率越高。图中展示空白和本次读出的字符。
+              </p>
+              <div class="plot-scroll">
+                <canvas
+                  id="posteriorPlot"
+                  width="720"
+                  height="260"
+                  aria-label="字符概率热力图，按时间排列；可用下方滑块选择时间步"
+                ></canvas>
+              </div>
+              <div class="heat-key">
+                <span>0%</span><i></i><span>100%</span>
+              </div>
+            </div>
+            <div>
+              <h3>预测熵曲线</h3>
+              <p>
+                峰值处的分数更分散。熵按全部候选类别计算，单位为比特（bit）。
+              </p>
+              <div class="plot-scroll">
+                <canvas
+                  id="entropyPlot"
+                  width="720"
+                  height="210"
+                  aria-label="各步预测熵曲线，与热力图共用时间轴"
+                ></canvas>
+              </div>
+              <button id="entropyPeak" type="button">定位熵峰值</button>
+            </div>
+          </div>
+          <label class="signal-scrub analysis-scrub"
+            ><output id="frameStats"></output
+            ><input
+              id="analysisStep"
+              type="range"
+              min="0"
+              value="0"
+              aria-label="进阶分析时间步"
+          /></label>
+          <details class="ctc-note">
+            <summary>推导 · 一串号码的概率怎样计算？</summary>
+            <p>
+              CTC
+              允许多条路径拼出同一串号码。例如「9、9、空白、9」和「9、空白、9、9」都会得到「99」。前向算法把所有能拼出目标号码的路径概率加起来。
+            </p>
+            <div class="equation">
+              P(y | x) = ∑<sub>π : B(π) = y</sub> ∏<sub>t</sub>
+              p<sub>t</sub>(π<sub>t</sub> | x)
+            </div>
+            <p>
+              这里 x 是裁图，π 是逐步输出的路径，B 表示合并连续重复并移除空白，y
+              是本次贪心解码得到的号码。
+            </p>
+            <dl id="pathStats"></dl>
+            <p>两项数值都来自当前模型；判断号码是否正确还需要人工核对。</p>
+            <p class="paper-ref">
+              推导出处：Graves 等，ICML 2006，《Connectionist Temporal
+              Classification》，第 3 至 4 节。
+            </p>
+          </details>
+        </section>
+      </div>
+    </main>
+    <main id="frontier" class="wrap" hidden>
+      <section class="front-intro" aria-labelledby="front-title">
+        <div>
+          <p class="course">车牌识别技术前沿</p>
+          <h1 id="front-title">幻瞳天枢</h1>
+          <h2>只给五帧模糊的车牌，<br>机器能读对几次？</h2>
+          <p>ICPR 2026 的一道赛题把难点留在了最后几笔。车辆已经找到，车牌也已经裁好。参赛者拿到同一辆车的五张低清小图，要交出一个完整号码。错一位，整条轨迹就算失败。</p>
+        </div>
+        <figure class="front-score">
+          <figcaption>低清车牌盲测 · 整牌全对率</figcaption>
+          <strong>82.13<span>%</span></strong>
+          <p>冠军成绩 · 3,000 条测试轨迹</p>
+          <div class="score-line"><span>第一名</span><i style="--rate:82.13%"></i><b>82.13%</b></div>
+          <div class="score-line mean"><span>参赛队均值</span><i style="--rate:61.3%"></i><b>61.3%</b></div>
+          <a href="https://arxiv.org/html/2604.22506v2#S3">竞赛报告 · 表 2 与图 4 ↗</a>
+        </figure>
+      </section>
+      <article class="front-section">
+        <h2>一张牌，为什么要找四个角？</h2>
+        <p>水平检测框能回答“牌在哪里”。斜拍时，框里还装进了车身，左边的笔画和右边的笔画也被压成不同的比例。开源中文车牌项目让检测器同时给出四个角点，再用 OpenCV 把它们映射到矩形的四角。沿着下面这张实拍图，看同一串字符怎样被送到识别器面前。</p>
+        <div class="front-geometry">
+          <figure><img src="assets/frontier-corners.webp" width="720" height="448" loading="lazy" alt="白色轿车尾部的斜车牌，四个角点以黄色方块标出"><figcaption>实拍图上的四个角</figcaption></figure>
+          <figure><div><img src="assets/frontier-box.webp" width="203" height="178" loading="lazy" alt="沿水平框截取的车牌，仍明显向右上方倾斜"></div><figcaption>水平裁框</figcaption></figure>
+          <figure><div><img src="assets/frontier-rectified.png" width="224" height="72" loading="lazy" alt="四角映射后，车牌字符沿水平方向排开"></div><figcaption>透视校正 · 224 × 72</figcaption></figure>
+        </div>
+        <p>把车牌近似成平面，原图点与目标点满足 <code>p′ ∼ H p</code>。这里的 H 是一个 3 × 3 单应矩阵，整体乘一个常数仍表示同一个映射，因此只需确定八个自由度。四对角点各给出两个坐标约束。OpenCV 求出 H 后，从目标图逐像素反查原图坐标并插值。右图按人工标出的四角实际计算，放大后仍能看到拍摄时的模糊。</p>
+        <p class="front-refs"><a href="https://github.com/we0091234/Chinese_license_plate_detection_recognition/blob/main/detect_plate.py">GitHub · 四角校正源码 ↗</a><a href="https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html">OpenCV 几何变换 ↗</a><a href="https://github.com/detectRecog/CCPD">实拍图来源 · CCPD ↗</a></p>
+      </article>
+      <article class="front-section">
+        <h2>自注意力怎样借到远处的一笔？</h2>
+        <p>把一条车牌的特征图切成小块，每块都有一个向量。一次自注意力运算从这些向量生成三组表示。查询 Q 描述当前位置要找什么，键 K 决定各处与它有多匹配，值 V 携带要取回的信息。因此，一个位置更新后的表示可以包含远处笔画的特征。</p>
+        <div class="front-attention">
+          <div><h3>选一个查询位置</h3><p>用四块图像特征做一个可复算的小例子。假设每块的 Q 和 K 相同，依次取 (2, 0)、(1, 1)、(0, 2)、(−1, 1)。点击位置，看它从各块取回多少信息。</p>
+          <div class="front-queries" role="group" aria-label="选择查询位置"><button type="button" data-query="0" aria-pressed="true">A</button><button type="button" data-query="1" aria-pressed="false">B</button><button type="button" data-query="2" aria-pressed="false">C</button><button type="button" data-query="3" aria-pressed="false">D</button></div></div>
+          <div><h3>各位置的注意力权重</h3><div id="front-weights" aria-live="polite"></div></div>
+        </div>
+        <p>每一行权重按 <code>softmax(qKᵀ / √d)</code> 计算，本例维度 d = 2。选 B 时，它和 A、B、C 的点积都是 2，因此三块分到相同的权重。再用这些权重对 V 加权求和，就得到 B 的新表示。图中显示的是设定向量的计算结果；本站 OCR 的实际字符概率可在「零号译码室」查看。</p>
+        <p><strong>给 YOLO 加这一层，会更快找到车牌吗？</strong> 全局自注意力要为 N 个位置计算 N² 对相关性。特征图的宽、高各翻一倍，位置数变成四倍，相关性项数变成十六倍。在低分辨率特征层加入注意力，可以降低这部分开销。验证收益时，应在同一设备、同一输入尺寸下，同时比较小车牌召回率和单张推理延迟。</p>
+        <p class="front-refs"><a href="https://arxiv.org/abs/1706.03762">缩放点积注意力原论文 ↗</a></p>
+      </article>
+      <article class="front-section">
+        <h2>五帧如何拼出一个答案？</h2>
+        <p>假设第三个字符在第一帧里过曝，在第二帧里恰好可见。直接选最清晰的一张，会把另一帧读得更好的字符也丢掉。2026 年盲测里，两支队伍把跨帧融合放在了不同的位置。</p>
+        <div class="front-methods">
+          <section><h3>先合特征，再读字符</h3><p>第二名方案先用空间变换网络对齐图像，再让卷积网络估计帧质量并加权融合特征。Transformer 编码器处理序列关系，CTC 识别头将时间步输出解成字符。对齐尤其重要，同一列若落在不同字符上，融合就可能把两笔叠错。</p></section>
+          <section><h3>先逐帧读，再逐位选</h3><p>第三名 OpenOCR 团队用结合卷积与 Transformer 的 SVTRv2-AR 逐帧读号，再结合每个字符的出现次数和置信度投票。这样，最终七位可以分别来自不同帧。如果五帧都把同一笔看错，多数票也会保留这个错误。</p></section>
+        </div>
+        <p>读回开头的 82.13%，还要看测试范围。这 3,000 条轨迹来自巴西，覆盖巴西旧式与南方共同市场两种号牌版式。若想回答“中国校园夜间入口能读对多少”，还要在本地留出独立车辆，统计从整幅画面到完整号码的成功率，把漏检也计入分母。</p>
+        <p class="front-refs"><a href="https://arxiv.org/html/2604.22506v2#S3.SS1">竞赛报告 · 前五名方案 ↗</a><a href="https://github.com/Topdu/OpenOCR">GitHub · OpenOCR ↗</a></p>
+      </article>
+    </main>
+  </body>
+</html>
