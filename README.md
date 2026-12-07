@@ -4,7 +4,7 @@
 
 ## 第一次体验
 
-顶部四个页签分别是首页（`#home`）、天眼觉醒（`#lab`）、零号译码室（`#decode`）和幻瞳天枢（`#frontier`）。切换页面会保留当前标签页内的训练轮次与译码回放位置。
+顶部四个页签分别是首页（`#home`）、天眼觉醒（`#lab`）、零号译码室（`#decode`）和时隙追影（`#frontier`）。切换页面会保留当前标签页内的训练轮次与译码回放位置。
 
 1. 进入「天眼觉醒」，等待「实验就绪」。此时测试图只显示照片，置信度、IoU 和 OCR 读数均为空。
 2. 在左图拖出车牌框，拖动角点可缩放；也可展开坐标输入，精确调整位置。点「试读我的框」可以直接读当前裁图。
@@ -27,11 +27,27 @@
 
 本作训练范围是自定义检测头。YOLO 特征提取层和 OCR 权重保持冻结。训练样本少、测试图固定，曲线展示单个案例的变化，无法估计道路场景上的总体准确率。分类或定位失败时，OCR 仍可能对错误裁图输出字符。试验中不保证每轮表现变好。
 
-## 幻瞳天枢
+## 时隙追影
 
-技术前沿页可独立阅读。页内图表复述 ICPR 2026 低清车牌盲测的整牌准确率，讨论四角透视校正、缩放点积注意力与多帧融合。校正图使用本站 `scene-12.jpg` 的四个手选点（左上 412,178；右上 600,117；右下 614,225；左下 427,294），由 OpenCV 重采样为 224 × 72。注意力示例根据四个给定向量即时计算。图像与交互在本地提供。
+灵感来自游戏 AI 插帧。第四页保留 `#frontier` 地址，研究运动画面中的车牌能否因补帧而更容易识别。浏览器依次展示 A/C、离线推算的中帧、现场 OCR 对照、封存的真帧 B 与人工核验号码。读者可对两个中间帧的相同车牌区域局部放大。
 
-资料包括 [ICPR 2026 竞赛报告](https://arxiv.org/html/2604.22506v2)、[中文车牌四点校正实现](https://github.com/we0091234/Chinese_license_plate_detection_recognition/blob/main/detect_plate.py)、[OpenCV 几何变换](https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html)、[注意力原论文](https://arxiv.org/abs/1706.03762) 与 [OpenOCR](https://github.com/Topdu/OpenOCR)。
+素材取自 [fanghon/lpr 的 test.mp4](https://github.com/fanghon/lpr/blob/0e83b6128436d9059048378546ead1f5afbc5e73/test.mp4)，仓库许可见 `licenses/fanghon-lpr.txt`。以下帧号从 0 起，视频约 30 fps，像素位移含相机运动。每组在同一个固定的 640 × 360 窗口截取，素材随站点提供。第三组先对两个端点降采样至 320 × 180，再用 7 × 5 核沿位移方向做线性拖影，最后放大；B 保留原始取景以便核对。
+
+| 片段 | A / B / C | 人工核验号码 |
+| --- | --- | --- |
+| 白色 SUV（首字细笔画） | 84 / 88 / 92 | 苏AQ2L95 |
+| 白色轿车（相似字符） | 12 / 16 / 20 | 苏A53D9P |
+| 灰色轿车（模拟拖影） | 198 / 204 / 210 | 苏ABD220 |
+
+前两组分别把 640 × 360 端点裁景以 BOX 采样缩至 141 × 79、198 × 112，再加入标准差为 4 的模拟亮度噪声（8 位 RGB，各通道共用同一噪声，NumPy default_rng 种子为原视频帧号加 14581），双线性放大回原尺寸。两组有效车牌宽约 34–37 像素。处理只作用于端点，展示的 B 始终来自摄像头的单帧原图。
+
+AI 中帧使用 [RIFE v4.6 的 ncnn 实现](https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029) 离线生成。输入仅为两个端点，插值时刻为 0.5。图片保存在 `assets/timegap/`，每组有 a、b、c、i 四张无损 WebP；帧号、人工核验号码与车牌裁区在 `cases.json`。补帧车牌框取两个端点框的均值，不使用 B 的标注。
+
+在线运行的是本站已有的 OCR 模型。对 A+C 和 A+Î+C 分别收集本组贪心候选，用同一 CTC 前向算法计算候选在各帧上的对数概率之和并取最大值。得分用于排序。真实 B 不参与插帧、候选生成或投票。判分使用完整号码精确匹配。
+
+本轮以同一视频的三条车辆轨迹筛查了 53 组帧对与降采样、噪声参数组合。其中 37 组基线已对，不再补帧；16 组基线读错，对它们运行 RIFE 后找到两辆不同车辆各一组由错变对的案例便停止筛选。Chrome 整页复验：白色 SUV 的 A 为「浙AQ2L95」、C 为「苏AQZL95」，补帧为「苏AQ2L95」，融合从「浙AQ2L95」变为正确整牌；白色轿车的 A 为「苏A5309P」、C 及补帧为「苏A53D9P」，融合从误选 0 改为选对 D。原灰色轿车保留作失败对照。筛选单位是同源片段及模拟参数组合，并非 53 辆独立过车，不能用展示比例估算总体收益。
+
+盲测下方附短文《用按需插帧复核高速车辆的车牌号码》，说明冲突触发、后台线程、限时对照实验和算力局限。高速门架流程属于研究方案；本页实际执行的是前述三组藏帧盲测。
 
 ## 本地运行与发布
 
@@ -52,7 +68,7 @@ GitHub Pages 使用 `main` 分支的 `/(root)` 目录部署。将仓库推送到
 | `index.html`、`style.css` | 实验台、图片画布、轮次记录和响应式布局 |
 | `app.js` | 标注、训练轮次、图像裁切预览与实验界面 |
 | `decoder.js` | 用于字符轨迹回放 |
-| `frontier.css`、`frontier.js` | 技术前沿长页布局与自注意力演算 |
+| `frontier.css`、`frontier.js` | 藏帧实验布局、分阶段揭晓与 OCR 对照 |
 | `sequence-analysis.js` | 联动图表、信息熵读数与 CTC 前向计算 |
 | `vision.js` | YOLO 特征、检测头训练与推理、CTC 解码和 IoU |
 | `assets/` | 22 张教学照片（其中 20 张供读者标注）、AI 生成的像素校门封面、小车图标和标题字体 |
@@ -93,7 +109,7 @@ GitHub Pages 使用 `main` 分支的 `/(root)` 目录部署。将仓库推送到
 
 作品由作者与 Codex 协作开发。网页交互、轻量训练头和实验安排围绕本次课程实现。基础模型和照片由上游项目提供。
 
-- 横屏两侧的 `assets/road-camera.webp` 和 `assets/campus-gate.webp` 由 Krill Code 接口调用 `gpt-image-2.5` 生成，去底后分成两个透明 WebP。这两幅插画用于首页。其余 12 幅同风格道具由同一接口生成，再逐幅去底裁切；宽度达到 740 像素的横屏随页签切换场景。首页配岗亭、信号灯和过闸小车；「天眼觉醒」配巡检无人机、目标框蓝车、标注平板和校准板；「零号译码室」配车牌放大镜、数码管显示器和纸带打印机；「幻瞳天枢」配神经芯片、多帧影像和接收天线。
+- 横屏两侧的 `assets/road-camera.webp` 和 `assets/campus-gate.webp` 由 Krill Code 接口调用 `gpt-image-2.5` 生成，去底后分成两个透明 WebP。这两幅插画用于首页。其余 12 幅同风格道具由同一接口生成，再逐幅去底裁切；宽度达到 740 像素的横屏随页签切换场景。首页配岗亭、信号灯和过闸小车；「天眼觉醒」配巡检无人机、目标框蓝车、标注平板和校准板；「零号译码室」配车牌放大镜、数码管显示器和纸带打印机；「时隙追影」配神经芯片、多帧影像和接收天线。
   <details><summary>侧栏美术提示词</summary>
 
   An isometric 16-bit pixel art game sprite sheet, two equal halves on solid pure magenta for chroma key. Left sprite is a tall teal roadside license plate camera on a steel post, facing right, with one yellow warning light and striped curb. Right sprite is a small yellow hatchback with blue plate beside a campus gate with raised barrier, facing left. Crisp stepped pixels, deep indigo shadows, mint scan lights. Full separated subjects with generous margins, no lettering, no scenery.

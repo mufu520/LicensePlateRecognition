@@ -395,6 +395,7 @@ function navigate() {
   if (section === "method") $("method").open = true;
   if (inDecode) enterDecoder();
   else pauseDecoder();
+  if (page === "frontier") enterTimegap();
   if (["method", "record", "backbone"].includes(section)) $(section).scrollIntoView();
   else window.scrollTo(0, 0);
 }

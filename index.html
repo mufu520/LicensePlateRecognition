@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0c1826" />
     <meta
       name="description"
-      content="人工智能概论车牌识别互动实验。从 20 张实拍照片中选图，给照片标注车牌，看模型在固定测试图上定位、裁切与读号。"
+      content="从游戏 AI 插帧出发，亲手标注车牌、观察 OCR 读号，再用实拍车辆检验补帧能否改善识别。"
     />
     <title>下一辆，请进！ · 车牌识别实验</title>
     <link rel="icon" href="assets/pixel-car.png" />
@@ -27,7 +27,7 @@
         >
         <nav aria-label="主要导航">
           <a href="#home">首页</a><a href="#lab">天眼觉醒</a
-          ><a href="#decode">零号译码室</a><a href="#frontier">幻瞳天枢</a>
+          ><a href="#decode">零号译码室</a><a href="#frontier">时隙追影</a>
         </nav>
       </div>
     </header>
@@ -42,7 +42,7 @@
         <div class="cover-copy">
           <p class="course">人工智能概论 · 第 22 章</p>
           <h1 id="cover-title">下一辆，<br /><span>请进！</span></h1>
-          <p class="lead">教 AI 在照片里找到车牌，<br />再读出上面的号码。</p>
+          <p class="lead">先教 AI 找到车牌，再看它怎样读号。<br />最后试试：补一帧，能多读对一位吗？</p>
           <a class="launch" href="#lab"
             >进入天眼觉醒 <span aria-hidden="true">▶</span></a
           >
@@ -51,16 +51,15 @@
       <section class="brief">
         <div>
           <p class="course">作业介绍</p>
-          <h2>亲手训练你的<br />车牌检测器</h2>
+          <h2>一块车牌，<br />三个实验</h2>
         </div>
         <div class="brief-copy">
-          <p>
-            我们把 YOLOv8n
-            引入了这次车牌识别作业。它先从照片中提取图像特征，接下来由你教模型判断：车牌到底在哪里？
-          </p>
-          <p>
-            从 20 张实拍照片中选图，给照片里的车牌画框。每确认一张，浏览器就用你的标注训练出一组属于你的检测头权重。看同一辆测试车上的预测框移到哪里，再看框里的号码读对了没有。
-          </p>
+          <article><h3><a href="#lab">天眼觉醒 · 找到车牌 →</a></h3>
+            <p>从 20 张实拍照片中选一张，亲手框出车牌。YOLOv8n 从图中提取特征，浏览器用你确认的标注训练出一组属于你的检测头权重。每画完一张，就看同一辆测试车上的框移到了哪里、置信度变了多少。</p></article>
+          <article><h3><a href="#decode">零号译码室 · 读出号码 →</a></h3>
+            <p>找到车牌后，轮到字符识别。选一张车牌裁图，逐步回放 OCR 的输出，看模型在哪一位犹豫、给出了哪些候选，再看 CTC 怎样合并重复字符、跳过空白，拼出完整号码。</p></article>
+          <article><h3><a class="gap-entry" href="#frontier">时隙追影 · 补出一帧 →</a></h3>
+            <p>游戏里的 AI 插帧会根据前后画面补出一帧，让运动更连贯。我们想知道：车辆快速掠过时，补出的笔画能帮 OCR 多读对一个字吗？先封存摄像头的中间帧，比较补帧前后的读数，最后揭晓真帧，放大看那一笔。</p></article>
         </div>
       </section>
     </main>
@@ -358,54 +357,62 @@
       </div>
     </main>
     <main id="frontier" class="wrap" hidden>
-      <section class="front-intro" aria-labelledby="front-title">
-        <div>
-          <p class="course">车牌识别技术前沿</p>
-          <h1 id="front-title">幻瞳天枢</h1>
-          <h2>只给五帧模糊的车牌，<br>机器能读对几次？</h2>
-          <p>ICPR 2026 的一道赛题把难点留在了最后几笔。车辆已经找到，车牌也已经裁好。参赛者拿到同一辆车的五张低清小图，要交出一个完整号码。错一位，整条轨迹就算失败。</p>
-        </div>
-        <figure class="front-score">
-          <figcaption>低清车牌盲测 · 整牌全对率</figcaption>
-          <strong>82.13<span>%</span></strong>
-          <p>冠军成绩 · 3,000 条测试轨迹</p>
-          <div class="score-line"><span>第一名</span><i style="--rate:82.13%"></i><b>82.13%</b></div>
-          <div class="score-line mean"><span>参赛队均值</span><i style="--rate:61.3%"></i><b>61.3%</b></div>
-          <a href="https://arxiv.org/html/2604.22506v2#S3">竞赛报告 · 表 2 与图 4 ↗</a>
-        </figure>
+      <section class="intro">
+        <h1>时隙追影</h1>
+        <label>选择片段<select id="gap-case"><option value="lane">白色 SUV · 首字细笔画</option><option value="cross">白色轿车 · 相似字符</option><option value="blur">灰色轿车 · 模拟拖影</option></select></label>
       </section>
-      <article class="front-section">
-        <h2>一张牌，为什么要找四个角？</h2>
-        <p>水平检测框能回答“牌在哪里”。斜拍时，框里还装进了车身，左边的笔画和右边的笔画也被压成不同的比例。开源中文车牌项目让检测器同时给出四个角点，再用 OpenCV 把它们映射到矩形的四角。沿着下面这张实拍图，看同一串字符怎样被送到识别器面前。</p>
-        <div class="front-geometry">
-          <figure><img src="assets/frontier-corners.webp" width="720" height="448" loading="lazy" alt="白色轿车尾部的斜车牌，四个角点以黄色方块标出"><figcaption>实拍图上的四个角</figcaption></figure>
-          <figure><div><img src="assets/frontier-box.webp" width="203" height="178" loading="lazy" alt="沿水平框截取的车牌，仍明显向右上方倾斜"></div><figcaption>水平裁框</figcaption></figure>
-          <figure><div><img src="assets/frontier-rectified.png" width="224" height="72" loading="lazy" alt="四角映射后，车牌字符沿水平方向排开"></div><figcaption>透视校正 · 224 × 72</figcaption></figure>
+      <p class="signal-intro">藏起摄像头拍到的中间帧。只给 AI 看前后两张，它能补回足以读清车牌的那一笔吗？</p>
+      <section class="gap-console" aria-labelledby="gap-observe">
+        <div class="gap-section-head"><h2 id="gap-observe">追踪同一块车牌</h2><p id="gap-meta"></p></div>
+        <div class="gap-strip">
+          <figure><figcaption>前帧 A</figcaption><canvas id="gap-a" width="640" height="360" aria-label="前帧车辆和车牌位置"></canvas><canvas class="gap-plate" id="gap-crop-a" width="300" height="90" aria-label="本帧车牌局部放大"></canvas></figure>
+          <figure><figcaption id="gap-mid-label">中间时刻</figcaption><div class="gap-mid"><span id="gap-seal">真帧已封存</span><canvas id="gap-i" width="640" height="360" aria-label="RIFE 根据前后帧推算的中间画面" hidden></canvas></div><canvas class="gap-plate" id="gap-crop-i" width="300" height="90" aria-label="本帧车牌局部放大" hidden></canvas></figure>
+          <figure><figcaption>后帧 C</figcaption><canvas id="gap-c" width="640" height="360" aria-label="后帧车辆和车牌位置"></canvas><canvas class="gap-plate" id="gap-crop-c" width="300" height="90" aria-label="本帧车牌局部放大"></canvas></figure>
         </div>
-        <p>把车牌近似成平面，原图点与目标点满足 <code>p′ ∼ H p</code>。这里的 H 是一个 3 × 3 单应矩阵，整体乘一个常数仍表示同一个映射，因此只需确定八个自由度。四对角点各给出两个坐标约束。OpenCV 求出 H 后，从目标图逐像素反查原图坐标并插值。右图按人工标出的四角实际计算，放大后仍能看到拍摄时的模糊。</p>
-        <p class="front-refs"><a href="https://github.com/we0091234/Chinese_license_plate_detection_recognition/blob/main/detect_plate.py">GitHub · 四角校正源码 ↗</a><a href="https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html">OpenCV 几何变换 ↗</a><a href="https://github.com/detectRecog/CCPD">实拍图来源 · CCPD ↗</a></p>
-      </article>
-      <article class="front-section">
-        <h2>自注意力怎样借到远处的一笔？</h2>
-        <p>把一条车牌的特征图切成小块，每块都有一个向量。一次自注意力运算从这些向量生成三组表示。查询 Q 描述当前位置要找什么，键 K 决定各处与它有多匹配，值 V 携带要取回的信息。因此，一个位置更新后的表示可以包含远处笔画的特征。</p>
-        <div class="front-attention">
-          <div><h3>选一个查询位置</h3><p>用四块图像特征做一个可复算的小例子。假设每块的 Q 和 K 相同，依次取 (2, 0)、(1, 1)、(0, 2)、(−1, 1)。点击位置，看它从各块取回多少信息。</p>
-          <div class="front-queries" role="group" aria-label="选择查询位置"><button type="button" data-query="0" aria-pressed="true">A</button><button type="button" data-query="1" aria-pressed="false">B</button><button type="button" data-query="2" aria-pressed="false">C</button><button type="button" data-query="3" aria-pressed="false">D</button></div></div>
-          <div><h3>各位置的注意力权重</h3><div id="front-weights" aria-live="polite"></div></div>
-        </div>
-        <p>每一行权重按 <code>softmax(qKᵀ / √d)</code> 计算，本例维度 d = 2。选 B 时，它和 A、B、C 的点积都是 2，因此三块分到相同的权重。再用这些权重对 V 加权求和，就得到 B 的新表示。图中显示的是设定向量的计算结果；本站 OCR 的实际字符概率可在「零号译码室」查看。</p>
-        <p><strong>给 YOLO 加这一层，会更快找到车牌吗？</strong> 全局自注意力要为 N 个位置计算 N² 对相关性。特征图的宽、高各翻一倍，位置数变成四倍，相关性项数变成十六倍。在低分辨率特征层加入注意力，可以降低这部分开销。验证收益时，应在同一设备、同一输入尺寸下，同时比较小车牌召回率和单张推理延迟。</p>
-        <p class="front-refs"><a href="https://arxiv.org/abs/1706.03762">缩放点积注意力原论文 ↗</a></p>
-      </article>
-      <article class="front-section">
-        <h2>五帧如何拼出一个答案？</h2>
-        <p>假设第三个字符在第一帧里过曝，在第二帧里恰好可见。直接选最清晰的一张，会把另一帧读得更好的字符也丢掉。2026 年盲测里，两支队伍把跨帧融合放在了不同的位置。</p>
-        <div class="front-methods">
-          <section><h3>先合特征，再读字符</h3><p>第二名方案先用空间变换网络对齐图像，再让卷积网络估计帧质量并加权融合特征。Transformer 编码器处理序列关系，CTC 识别头将时间步输出解成字符。对齐尤其重要，同一列若落在不同字符上，融合就可能把两笔叠错。</p></section>
-          <section><h3>先逐帧读，再逐位选</h3><p>第三名 OpenOCR 团队用结合卷积与 Transformer 的 SVTRv2-AR 逐帧读号，再结合每个字符的出现次数和置信度投票。这样，最终七位可以分别来自不同帧。如果五帧都把同一笔看错，多数票也会保留这个错误。</p></section>
-        </div>
-        <p>读回开头的 82.13%，还要看测试范围。这 3,000 条轨迹来自巴西，覆盖巴西旧式与南方共同市场两种号牌版式。若想回答“中国校园夜间入口能读对多少”，还要在本地留出独立车辆，统计从整幅画面到完整号码的成功率，把漏检也计入分母。</p>
-        <p class="front-refs"><a href="https://arxiv.org/html/2604.22506v2#S3.SS1">竞赛报告 · 前五名方案 ↗</a><a href="https://github.com/Topdu/OpenOCR">GitHub · OpenOCR ↗</a></p>
+      </section>
+      <section id="gap-results" class="gap-panel" hidden>
+        <h2>多给 OCR 一帧，读数变了吗？</h2>
+        <div class="gap-pair"><div><h3>两张实拍端点 · A + C</h3><output id="gap-base"></output></div><div><h3>加入 AI 补帧 · A + Î + C</h3><output id="gap-extra"></output></div></div>
+        <p id="gap-votes"></p>
+      </section>
+      <div class="gap-actions"><button id="gap-next" type="button" disabled>查看 AI 补帧</button><p id="gap-status" role="status"></p></div>
+      <section id="gap-answer" class="gap-panel" hidden>
+        <h2>揭晓摄像头拍到的那一帧</h2><p id="gap-verdict"></p>
+        <div class="gap-pair gap-crops"><figure><figcaption>AI 补帧 · 车牌局部</figcaption><canvas id="gap-zoom-i" aria-label="补帧车牌局部放大"></canvas></figure><figure><figcaption>留出真帧 B · 同一区域</figcaption><canvas id="gap-zoom-b" aria-label="真实中间帧车牌局部放大"></canvas></figure></div>
+        <label class="gap-focus">对照区域<select id="gap-focus"><option value="full">整块车牌</option><option value="0">左侧笔画</option><option value="1">中段笔画</option><option value="2">右侧笔画</option></select></label>
+        <p id="gap-tally"></p>
+      </section>
+      <section class="gap-method"><h2>这场盲测怎样判分？</h2>
+        <div class="gap-notes"><article><h3>缺失的一帧</h3><p>RIFE 从两张端点画面估计中间时刻的运动，再将两侧的图像对齐、融合。补帧已离线生成，模型输入只有 A、C。真帧 B 封存到揭晓时，供人核对笔画。</p></article>
+        <article><h3>公平的对照</h3><p>点击识别时，浏览器用同一个中文 OCR 逐帧读号。两组各自收集逐帧读出的候选号码，再用 CTC 计算每个候选在各帧上的对数概率之和，取分数最高者。两组都以人工核验的整牌号码判分。</p></article>
+        <article><h3>怎样理解结果</h3><p>三组来自同一段街景实拍。前两组对端点降采样并加轻微噪声，车牌只剩约 35 像素宽；第三组模拟方向拖影。真帧 B 保留原始细节。这里特意选入两组补帧有效的案例和一组失败对照，供逐字观察。</p></article></div>
+        <p class="gap-links"><a href="https://github.com/fanghon/lpr/blob/0e83b6128436d9059048378546ead1f5afbc5e73/test.mp4">实拍视频 · fanghon/lpr ↗</a><a href="https://arxiv.org/abs/2011.06294">RIFE 插帧论文 ↗</a><a href="https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029">插帧实现 ↗</a></p>
+      </section>
+      <article class="gap-paper" aria-labelledby="gap-paper-title">
+        <p class="course">研究方案 · 高速公路门架</p>
+        <h2 id="gap-paper-title">用按需插帧复核高速车辆的车牌号码</h2>
+        <p class="paper-abstract"><strong>摘要</strong>　同一辆车经过门架时，前一帧可能读成「8」，后一帧却读成「B」。我们提出一种按需插帧方法：先用实拍帧识别车牌，仅在候选号码难以区分时，把两张车牌图交给后台线程补帧。研究目标是在相同的通行时限内，提高完整号码的识别准确率。</p>
+
+        <section><h3>什么时候值得补一帧？</h3>
+          <p>YOLO 先定位车牌，跟踪器把同一辆车的检测框连成一条轨迹。OCR 为每个候选号码计算它在各张真帧上的 CTC 得分。我们将对数得分按帧取平均，再看第一名与第二名的分差。即使某一帧看错了，只要其他清晰帧已足以区分两个候选，就可以直接报号。</p>
+          <p>触发补帧需要同时满足三个条件：<strong>同一条可靠轨迹上出现读数分歧、前两名分差低于阈值、剩余时间足够完成复核。</strong>分差阈值用单独一批带标注的录像标定。如果车辆交会导致轨迹不明，或车牌在两个画面里都被遮住，就继续等真帧；到时仍读不清，记录为「待确认」。</p>
+        </section>
+
+        <section><h3>让采集继续，让难例单独计算</h3>
+          <dl class="paper-lanes"><div><dt>采集与识别</dt><dd>读取新帧 → 检测并跟踪车牌 → 汇总真帧读数</dd></div><div><dt>后台复核线程</dt><dd>接收有分歧的车辆 → 裁取车牌周围区域 → RIFE 补帧 → OCR 复读</dd></div></dl>
+          <p>主流程把车辆轨迹编号、两张裁图和截止时间一起送入有容量上限的队列，随即处理下一帧。每辆车最多保留一个待办任务。假如后台还在计算，摄像头又拍到一张足以确定号码的清晰真帧，就按真帧结案；迟到的后台结果不能覆盖它。</p>
+          <p>补帧的读数可以提示另一个候选。系统会回到原始帧重新比较这些候选，只有真帧也支持、分差达到确认门槛时才报号。这样，模型在合成画面上补出的一笔，就不会被误当成摄像头又拍到了一次。</p>
+        </section>
+
+        <section><h3>怎样检验准确率是否提高？</h3>
+          <p>让同一批门架录像按原始时间戳播放两次。对照组只融合多张真帧，实验组增加上述按需插帧的后台线程。两组使用相同设备、检测器、OCR 和出结果时限。后台计算期间到达的新真帧，两组都可以用。另由人工核验每辆车的整牌号码，封存为评分答案。</p>
+          <p>每辆车只计一次，以<strong>截止前完整读对的车辆数 ÷ 全部核验车辆数</strong>作为主要指标，漏检、超时和待确认均计入分母。另外单列补帧挽回了几辆、把几辆原本正确的车带错，以及从入画到出结果的第 95 百分位延迟。这能看出少数难例是否拖慢了整条车道。</p>
+        </section>
+
+        <section><h3>初步观察与局限</h3>
+          <p>白色 SUV 的两张端点各错一位，补帧单独读出了完整号码。白色轿车的两张端点在同一位上意见相反，加入补帧后融合结果选对了字母。灰色轿车在两种条件下都未读对。本轮筛查了 53 组帧对与退化参数组合，其中 16 组的双帧基线读错，逐一补帧后选出前述两例。它们来自定向筛选，车辆时速未经测量；道路准确率仍需用独立的连续过车录像估计。</p>
+          <p>算力是另一项约束。每次复核要等后一帧到达，再承担插帧、额外 OCR 和排队开销。独立线程可以让采集继续，两条流程仍可能争用同一块 GPU 和显存。车流高峰时应优先保障真帧识别，队列满或任务即将超时就跳过补帧。本站演示采用离线生成的中帧和浏览器现场 OCR，实时门架线程方案的吞吐量与延迟仍待实测。</p>
+        </section>
       </article>
     </main>
   </body>

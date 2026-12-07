@@ -336,6 +336,9 @@ nav a[aria-current="page"] {
 .brief-copy {
   color: #d1dee2;
 }
+.brief-copy article + article { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+.brief-copy h3 { margin-bottom: 6px; font-size: 21px; }
+.brief-copy h3 a { color: var(--mint); text-underline-offset: 4px; }
 .intro {
   padding: 32px 0 18px;
   justify-content: space-between;
@@ -841,11 +844,11 @@ footer a {
   .signal-output p {
     margin-top: 8px;
   }
-  #decode .intro {
+  #decode .intro, #frontier .intro {
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  #decode .intro label {
+  #decode .intro label, #frontier .intro label {
     white-space: nowrap;
   }
 }
