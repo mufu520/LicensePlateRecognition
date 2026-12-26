@@ -1,0 +1,317 @@
+/* Campus road selection, camera mounting and driving mode */
+#offsets{display:flex;align-items:center;flex-wrap:wrap;gap:8px 25px;margin:0 0 12px;background:#10202b;border-radius:9px;padding:8px 14px;font-size:13px}
+#offsets label{display:flex;align-items:center;gap:12px}
+#offsets select{margin:0;max-width:250px;width:auto;min-height:30px}
+#adjustGap{flex:1;min-width:152px}
+#gapMetres{flex:1;accent-color:var(--yellow);margin:0;min-width:66px}
+#gapInfo{color:var(--yellow);font-variant-numeric:tabular-nums}
+#pairOpts button{padding-inline:5px}
+@media(max-width:640px){#pairOpts button{font-size:12px}#offsets select{font-size:12px;max-width:201px}#offsets label{font-size:12px}#offsets{gap:6px}#gapInfo{font-size:11px}#adjustGap{min-width:125px}}
+@media(min-width:851px){#rig{max-height:calc(100% - 75px);overflow:auto;scrollbar-width:thin}}
+@media(min-width:681px) and (max-height:940px){
+ #drawer.split{width:min(1040px,96vw,122dvh);max-height:97dvh}
+ #drawer.split .drawerHead{padding:7px 18px}
+ .split #drawerContent{padding:10px 18px 14px}
+ .split #pairOpts{margin-bottom:8px}
+ .split #drawerContent #constraints{font-size:13px;margin:3px 0 8px}
+ .split #offsets{padding:3px 12px;margin-bottom:7px}
+ .split .duo section{padding:4px 9px}
+ .split .duo section .row{min-height:30px}
+ .split .sync{margin:5px 0}
+ .split #both{min-height:37px}
+ .split #drawerContent #pairedInfo{font-size:13px;margin-top:6px}
+}
+nav{gap:clamp(22px,3.4vw,62px)}
+.glassbar,#routeBar,.tourTop,.tripActions,#cameraStats{display:flex;align-items:center}
+.glassbar{gap:4px;padding:5px;border-radius:11px;background:#0d1822da;border:1px solid #ffffff2e;backdrop-filter:blur(14px);box-shadow:0 2px 15px #08152529}
+.glassbar button{padding:7px 14px;color:#eff5fa;font-size:13px;font-weight:600;border-radius:7px}
+.glassbar [aria-pressed=true]{background:#ffcf55;color:var(--ink)}
+.glassbar button:hover:not([aria-pressed=true]){background:#ffffff16}
+#zone{position:absolute;left:3.5%;top:24px}
+#routeBar{position:absolute;top:14px;left:14px;gap:8px}
+#routeBar button,#orbitReset{min-height:36px;padding:0 12px;gap:6px;font-size:13px}
+#orbitReset{top:14px;right:14px}
+#routeBar svg:last-child{width:14px}
+#rigActions{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#rigActions button{font-size:12px}
+#rigActions button:first-child{color:#cee2ed}
+#rigActions button:first-child:hover{color:var(--yellow)}
+#rigTip{font-size:11px}
+#sliders label{margin:8px 0}
+#app[data-view=lab] .pin button{cursor:move}
+#labResult{display:none;position:absolute;bottom:7px;left:8px;padding:3px 8px;font:600 12px/1.45 "Microsoft YaHei",sans-serif;border-radius:5px;background:#07131ee6}
+#app[data-view=lab] #labResult{display:block}
+#app[data-view=lab] #film #box{display:block;border-width:1px}
+#optics{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:10px 0 0;cursor:help}
+#optics>div{border-left:1px solid var(--line);padding-left:9px;display:grid;gap:3px}
+#optics>div:first-child{border:0;padding-left:0}
+#optics small{font-size:11px;color:var(--dull)}
+#optics b{font:600 15px/1.4 Consolas,"Microsoft YaHei",monospace}
+.mapPin .point{width:11px;height:11px;left:-5.5px;bottom:-5.5px}
+.mapPin button{padding:4px 12px 4px 4px;background:#0b1a27ef;border:1px solid #ffffff44;gap:7px}
+#app[data-view=home] #shade{background:linear-gradient(0deg,#031121ad,transparent 47%),radial-gradient(70% 78% at 0 100%,#030f1df1,#07162690 49%,transparent 91%),linear-gradient(180deg,#1128372b,transparent 24%)}
+#app[data-view=home] #film{border-color:#e0ecff99}
+#app[data-view=home] h1{font-size:clamp(35px,3.53vw,74px);letter-spacing:.025em}
+#app[data-view=home] #intro{left:4.2%;bottom:11%}
+#orient{left:4.2%}
+#app[data-view=tour]{display:block;min-height:0;padding:0}
+#app[data-view=tour] #stage{height:100%;border-radius:0}
+#app[data-view=tour] #bird{cursor:default}
+#app[data-view=tour] #shade{background:linear-gradient(0deg,#000d1db0,transparent 38%,transparent 85%,#00102052)}
+#app[data-view=tour] #film,#tripLabel{position:absolute;right:3.2%;top:95px;width:clamp(250px,24vw,415px);border:1px solid #f4f8ffb3;border-radius:14px 14px 0 0;cursor:pointer;box-shadow:0 10px 38px #05132040}
+#app[data-view=tour] #filmTime{display:block;bottom:6px;font:600 12px/1.6 "Microsoft YaHei",sans-serif;background:#08121d96;padding:0 6px;border-radius:5px}
+#tripLabel{top:calc(95px + clamp(250px,24vw,415px) * .5625 - 1px);background:#0e1b26eb;border-top:0;border-radius:0 0 13px 13px;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:10px 12px;font-size:13px;pointer-events:none}
+#tripLabel b{color:#cfdae0;font-weight:600;font-variant-numeric:tabular-nums}
+#tripLabel b.correct{color:#73e8b8}
+#tripLabel b.fail{color:#ffbd6b}
+#tripLabel span{font-size:12px}
+.tourTop{position:absolute;left:3.2%;right:3.2%;top:23px;justify-content:space-between;gap:12px;z-index:2}
+.tourTop .dark{height:46px;background:#0e1b26df}
+#radar{position:absolute;bottom:5%;left:3.2%;background:#0b1b26d9;border:1px solid #fffeef54;border-radius:14px;padding:2px 3px 9px;display:grid;justify-items:center;width:clamp(150px,14vw,225px);backdrop-filter:blur(12px)}
+#radar canvas{width:100%;height:auto}
+#radarText{font-size:12px;color:#dbeaf0}
+#camList{position:absolute;top:79px;right:3.2%;background:#10202bf5;width:300px;max-height:calc(100% - 102px);overflow:auto;z-index:3;box-shadow:0 10px 30px #02131b55;padding:14px}
+#camList .row{margin:0 4px 10px}
+#camList>button{display:flex;justify-content:flex-start;text-align:left;width:100%;min-height:42px;font-size:13px;padding:8px 11px;border-radius:7px}
+#camList>button:hover{background:#30434d}
+#camList>button[aria-pressed=true]{background:var(--yellow);color:var(--ink)}
+.timelineBox{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:clamp(490px,54vw,880px);background:#091821ed;padding:18px 22px;border-radius:16px;backdrop-filter:blur(14px);border:1px solid #c6e1f038;box-shadow:0 6px 24px #07142836;z-index:1}
+.cruiseHeadline b{font-size:16px;font-variant-numeric:tabular-nums}
+.cruiseHeadline small{font-size:12px;margin-left:15px;color:#c8d4dc}
+#tourProgress{position:relative;margin:4px 7px 11px;display:flex;align-items:center;height:36px}
+#odometer{position:absolute;left:-7px;top:0;margin:0;width:calc(100% + 14px);height:100%;appearance:none;background:transparent;cursor:ew-resize}
+#odometer::-webkit-slider-runnable-track{height:5px;background:#78909a;border-radius:8px}
+#odometer::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:#ffcf55;border-radius:50%;margin-top:-5px;box-shadow:0 0 0 4px #ffcf5553}
+#odometer::-moz-range-track{height:5px;background:#78909a}
+#odometer::-moz-range-thumb{width:15px;height:15px;border:0;background:var(--yellow)}
+#stationMarks{position:absolute;inset:0;pointer-events:none}
+#stationMarks button{pointer-events:auto;position:absolute;height:26px;width:13px;top:5px;transform:translateX(-50%);border-radius:5px}
+#stationMarks button:before{content:"";width:6px;height:13px;border-radius:3px;background:#c7e4f0;box-shadow:0 0 0 1px #112631}
+#stationMarks .here:before,#stationMarks button:hover:before{background:var(--yellow);height:17px}
+.tripActions{gap:8px}.tripActions button,.timelineBox .gold{height:39px;min-height:39px;margin:0;font-size:13px}
+.tripActions button:not(.square){padding:0 15px}
+#travelToggle{width:40px;font-size:16px}
+#drawer.atlas{width:min(1210px,96vw);max-height:96dvh}
+.atlas #drawerContent{padding:0}
+.mapLayout{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,345px);height:min(78dvh,820px);min-height:515px}
+.mapBox{min-width:0;min-height:0;position:relative;user-select:none;overflow:hidden}
+#atlasMap{width:100%;height:100%;display:block;position:absolute;inset:0;touch-action:none;cursor:grab}
+#atlasMap:active{cursor:grabbing}
+.mapZones{position:absolute;top:12px;left:12px;padding:3px}
+.mapZones button{padding:5px 12px;font-size:12px}
+.mapTools{position:absolute;top:14px;right:14px;display:grid;gap:3px;background:#142737dd;border:1px solid var(--line);border-radius:9px}
+.mapTools button{font-size:18px;font-weight:600;width:36px;height:36px}
+#mapScale{position:absolute;bottom:17px;left:16px;font-size:11px;border-bottom:2px solid white;line-height:1.6;white-space:nowrap;text-shadow:0 1px 5px black}
+#locatorMsg{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:#102331eb;border-radius:8px;font-size:12px;padding:5px 12px;width:max-content;max-width:78%;pointer-events:none}
+.atlasDock{min-height:0;overflow:auto;scrollbar-width:thin;border-left:1px solid var(--line);padding:17px}
+#planTabs{margin:0 0 16px}
+.atlasDock select{font-size:14px}
+.atlasDock p,#drawerContent .atlasDock p{font-size:12px}
+.atlasDock #routeDesc{min-height:28px}
+#miniFeed{width:100%;aspect-ratio:16/9}
+#savedSpots .stored{padding:9px 0;display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+#savedSpots .stored button:first-child{text-align:left;white-space:normal;font-size:13px;justify-content:flex-start;min-height:37px}
+@media(min-width:851px) and (max-height:820px){
+ #sliders label{margin:4px 0;font-size:12px}
+ #sliders input{margin:1px 0 0}
+ #rig{padding:11px 14px;bottom:12px}
+ #rigPresets{margin:6px 0}#rigTip{margin-top:5px}
+ #rigActions{padding-top:6px;margin-top:6px}
+ #routeBar{top:10px}#orbitReset{top:10px}
+ #otherCams{min-height:32px}
+}
+@media(max-width:1120px){
+ nav{gap:23px}
+ #app[data-view=tour] #film,#tripLabel{right:2%}
+ .mapZones button{padding:5px 9px}
+ #mapScale{bottom:45px}
+ .timelineBox{width:55vw;padding:14px}
+ .cruiseHeadline small{font-size:11px}
+ #tripLabel{flex-wrap:wrap;gap:2px 12px}
+ #routeBar button,#orbitReset{padding:0 9px;font-size:12px}
+}
+@media(max-width:930px) and (min-width:851px){
+ nav{gap:16px}#brand{font-size:17px}header .right{gap:6px}header{gap:11px;font-size:14px}
+}
+@media(max-width:850px){
+ #routeBar{left:9px;top:8px;gap:4px}
+ #orbitReset{top:8px;right:8px}
+ #app[data-view=tour]{height:calc(100dvh - var(--top));min-height:530px}
+ #app[data-view=tour] #film,#tripLabel{width:192px;top:72px}
+ #tripLabel{top:179px;font-size:11px;flex-direction:column;padding:6px}
+ #tripLabel span{font-size:11px}
+ .tourTop{top:10px;gap:6px;left:2%;right:2%}
+ .tourTop .dark{font-size:12px;padding:0 9px;min-height:40px;height:auto;gap:5px}
+ #follow{padding:3px}
+ #follow button{font-size:12px;padding:7px}
+ #radar{width:137px;bottom:auto;top:72px;left:2%}
+ #radarText{font-size:11px}
+ .timelineBox{width:min(92vw,580px);bottom:20px}
+ .mapLayout{display:flex;flex-direction:column;height:auto;min-height:0}
+ .mapBox{height:47dvh;min-height:320px}
+ .atlasDock{border:none;padding:12px 14px;overflow:visible}
+ .atlas #drawerContent{padding:0}
+ #mapSet{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
+ #mapSet>label,#mapSet>.field,#mapSet #routeDesc{grid-column:1}
+ #miniFeed{grid-column:2;grid-row:1/4}
+ #mapSet>button,#drawerContent #routeDesc{margin:0}
+ #mapSet #axisMsg{grid-column:1/3;margin:0}
+ #planTabs{margin-bottom:10px}#mapSet select{width:100%;font-size:13px}
+ #mapSet label{min-width:0}
+ #sliders label{margin:4px 0}
+}
+@media(max-width:640px){
+ nav{gap:5px;justify-content:space-between;font-size:12px}
+ header{padding:0 11px;gap:0}
+ #zone{top:12px;left:11px;padding:3px}#zone button{font-size:11px;padding:6px}
+ .mapPin button{font-size:11px;padding:4px 7px 4px 4px}
+ #app[data-view=home] h1{font-size:clamp(24px,7.1vw,38px)}
+ #app[data-view=home] #intro{bottom:6.5%;left:6%}
+ #app[data-view=home] #shade{background:linear-gradient(0deg,#061323ee 0%,#06132377 26%,transparent 50%)}
+ #app[data-view=home] #film .cameraLabel{top:auto;bottom:4px}
+ .location{font-size:12px;letter-spacing:1px}
+ #routeBar{max-width:calc(100% - 68px)}
+ #routeBar button,#orbitReset{padding:0 7px;font-size:11px;gap:3px}
+ #orbitReset svg,#routeBar svg:first-child{display:none}
+ #feedBar span{max-width:6.5em;overflow:hidden;text-overflow:ellipsis}
+ #follow{position:absolute;top:46px;left:0}
+ #app[data-view=tour] #film,#tripLabel{width:146px;top:61px;right:9px}
+ #tripLabel{top:141px;padding:5px 0}
+ #app[data-view=tour] #filmTime{display:none}
+ #app[data-view=tour] #film .cameraLabel{font-size:9px;padding:2px 4px;top:4px;left:4px}
+ #app[data-view=tour] #swap{width:21px;height:21px;top:4px;right:4px}
+ #radar{top:104px;width:110px;padding:0 2px 3px}
+ #radarText{font-size:10px}
+ .cruiseHeadline small{display:block;margin:0}
+ .cruiseHeadline b{font-size:13px}
+ .tripActions button:not(.square),.timelineBox .gold{padding:0 10px}
+ .tripActions{gap:5px}
+ .timelineBox{width:95%;padding:10px 11px;bottom:12px}
+ #tourProgress{margin-bottom:4px;height:26px}
+ #stationMarks button{top:0}
+ #drawer.atlas .drawerHead{padding:9px 14px}
+ .mapZones{left:7px;top:7px;gap:0}
+ .mapZones button{font-size:11px;padding:6px 7px}
+ .mapTools{top:56px;right:9px}
+ #locatorMsg{font-size:11px;bottom:7px;padding:4px 7px}
+ #mapScale{left:9px;bottom:34px}
+ #mapSet .field{padding:0}#mapSet select{font-size:12px}
+ #atlasSpot,.atlasDock .subtle{font-size:11px}
+ .mapBox{height:43dvh}
+ #mapSet .wide{font-size:13px}
+}
+@media(max-width:380px){
+ nav{gap:3px;font-size:11.5px}
+ .mapZones button{font-size:10.5px;padding:6px}
+ #app[data-view=home] #film{width:118px}
+ #routeBar button{padding:0 5px}
+ #routeBar svg{display:none}
+}
+#bendTest{font-size:15px;padding:0 12px;text-shadow:0 2px 5px #020d1f}
+#bendTest svg{color:var(--yellow);width:20px}
+nav{gap:clamp(18px,2.55vw,47px)}
+.studySetup,.study .runStrip,.climates,.runStrip>div:first-child{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.caseTop{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.caseTop #caseMap{width:min(24%,220px);margin:0}
+#sites canvas[aria-disabled=false]{cursor:zoom-in}
+#sites canvas:focus-visible{outline:2px solid #ffcf55}
+#studies{width:min(520px,55%);margin:0}
+.climates select{width:102px;margin:0;font-size:14px;min-height:37px;padding:6px 10px}
+.climates{font-size:12px;color:var(--dull)}
+.climates select{color:#f7f9fc}
+#sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+#sites article{padding:13px 15px 10px;border-radius:12px;background:#0b1821;border:1px solid #ffffff0f;min-width:0}
+#sites article:has(.vote[aria-pressed=true]){border:1px solid var(--yellow)}
+#sites b{font-size:15px;display:flex;align-items:center;gap:9px}
+#sites em{border-radius:7px;font:700 14px/24px Arial;background:var(--yellow);color:var(--ink);text-align:center;width:24px}
+#sites small{display:block;color:var(--dull);font-size:12px;margin:5px 0 9px}
+#sites .vote{font-size:12px;color:#c0d1df}
+#sites .vote[aria-pressed=true]{color:var(--yellow);opacity:1}
+#sites .stationChoice{margin:8px 0;font-size:13px;width:100%;padding:5px;min-height:32px}
+#sites canvas{width:100%;aspect-ratio:16/9}
+#sites .frameNote{min-height:30px;color:#dae5ed;font-size:12px;display:flex;align-items:center;font-variant-numeric:tabular-nums}
+.reading{margin:0 0 6px}
+.reading .row{font-size:13px;color:#c7d6e0}
+.reading .subtle{font-size:13px;color:#c7d6e0}
+.reading.current .subtle,.reading .subtle:hover{color:var(--yellow)}
+.reading.current .subtle:before{content:'●';font-size:8px}
+.reading strong{font-weight:500;font-variant-numeric:tabular-nums}
+.reading .seekWeather{position:relative;height:18px;display:flex;align-items:center}
+.seekWeather .bar{width:100%;height:9px;gap:1px}
+.reading input{position:absolute;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;padding:0}
+.reading input:enabled:hover,.reading input:focus{opacity:1;appearance:none;background:transparent}
+.reading input::-webkit-slider-thumb{appearance:none;width:4px;background:#fff;height:16px;border-radius:3px;box-shadow:0 0 3px #000}
+.inspectSite{font-size:12px;margin-top:5px}
+.study .runStrip{margin-top:16px}
+#stages{margin-top:14px;height:6px;width:100%;display:block}
+#tourStudy{font-size:13px;padding:4px}
+#reflection label,#studyMethod{font-size:13px;color:#c0d1da}
+#reflection textarea{min-height:66px;margin:4px 0;width:100%;display:block}
+#studyMethod{margin-top:8px}
+#studyLog .journal summary,#studyMethod summary{cursor:pointer}
+#pairLog summary{cursor:pointer}
+#memo textarea{min-height:76px;font-size:14px}
+.bookTools,.pairSave{display:flex;gap:9px 12px;flex-wrap:wrap}
+.pairSave .secondary,.bookTools .secondary{margin:0}
+.bookTools button,.pairSave button{font-size:13px;padding-inline:12px}
+.sum{gap:9px}
+@media(max-width:680px){.pairSave{display:grid;grid-template-columns:1fr 1fr;width:100%}.pairSave button{padding-inline:5px;font-size:12px}.bookTools button{padding-inline:9px;font-size:12px}}
+@media(min-width:851px) and (max-height:780px){
+ #sites article{padding:10px 11px 6px}
+ #sites .frameNote{min-height:24px}
+ .reading{margin-bottom:1px}.study .runStrip{margin-top:9px}
+ #stages{margin-top:9px}
+}
+@media(min-width:851px) and (max-width:1100px){
+ nav{gap:16px;font-size:13px}
+ #brand{font-size:16px;gap:5px}
+ #brand img{width:32px}
+ header .right{gap:7px}
+ #sites article{padding:10px}
+}
+@media(max-width:850px){
+ nav{gap:5px}
+ .caseTop #caseMap{display:none}
+ #bendTest{font-size:13px;padding-inline:4px}
+ #sites{gap:7px}
+ #sites article{padding:8px}
+ .studySetup{gap:5px}
+ #sites b{font-size:13px;gap:5px}
+ #sites .vote{font-size:11px}
+ #sites small{font-size:11px}
+ #sites .frameNote{font-size:11px}
+ #studies{width:100%}
+ .climates{margin-left:auto}
+}
+@media(max-width:700px){
+ #sites{grid-template-columns:1fr}
+ .climates select{font-size:12px;min-height:32px;padding:3px 7px;width:86px}
+ #studies button{padding:7px 3px;font-size:12px}
+ #sites article{padding:10px 13px;display:grid;grid-template-columns:minmax(110px,48%) 1fr;gap:4px 12px}
+ #sites article>.row,#sites article>small,#sites article>select{grid-column:1/3}
+ #sites article>canvas{grid-column:1;grid-row:3/5;align-self:center}
+ #sites article .frameNote{grid-column:1/3;font-size:12px;text-align:left;min-height:19px}
+ #sites .reading{grid-column:2;margin:0;grid-row:3}
+ #sites .reading+.reading{grid-row:4}
+ #sites small{margin:0 0 3px}
+ #sites .inspectSite{grid-column:1/3;margin:0;justify-self:start}
+ .study .runStrip{gap:10px}
+ .runStrip>div:first-child{gap:8px;flex-wrap:wrap}
+ .runStrip button{font-size:13px;padding-inline:12px}
+}
+@media(max-width:580px){
+ nav{gap:4px;font-size:clamp(10px,3.1vw,13px)}
+ .actions{gap:8px}
+ .actions button{font-size:13px;gap:5px;padding:0 12px}
+ #bendTest{font-size:12px;gap:3px}
+}
+@media(max-width:380px){
+ #bendTest{display:none}
+ nav{gap:2px;font-size:10.5px}
+ #studies button{font-size:11px}
+}
+@media(max-width:560px){
+ #pairOpts button{font-size:11px;padding:6px 3px}
+ #pairOpts{gap:3px}
+}
+

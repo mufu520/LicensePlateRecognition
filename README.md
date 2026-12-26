@@ -1,4 +1,32 @@
-# 下一辆，请进！ · 车牌识别实验
+# 下一辆，请进！ · 未来校区车牌识别实验
+
+一辆车穿过校园，哪里能看清车牌？在苏州大学未来校区的三维场景里选择一条路，调整摄像头的位置和角度，比较晴天、雨夜与不同机位下的识别结果。
+
+[打开未来校区](https://mufu520.github.io/LicensePlateRecognition/) · [直接进入选址对比](https://mufu520.github.io/LicensePlateRecognition/#study) · [实验操作说明](campus/README.md) · [打开原版实验](https://mufu520.github.io/LicensePlateRecognition/classic.html)
+
+从「弯道实验」开始，先预测入弯前、转弯处和出弯后哪处更容易读牌，再运行六组联测。拖动色带对齐行驶位置，可把同一帧送入两套识别模型。车辆与号码均为模拟数据，结果只描述当前场景。实验记录保存在浏览器本地。
+
+## 运行与修改
+
+GitHub Pages 从 `main` 的仓库根目录加载静态文件。用支持 WebGL 2 和 WebAssembly 的浏览器访问。要在本地预览，请在完整仓库根目录运行 `python -m http.server 8765 --bind 127.0.0.1`，再打开 <http://127.0.0.1:8765/>。网页可直接发布，无需构建。
+
+| 要改的部分 | 文件 |
+| --- | --- |
+| 首页结构、导航和文字 | [index.html](index.html) |
+| 交互、路由和页面样式 | [campus/app.js](campus/app.js)、[site.css](campus/site.css)、[network.css](campus/network.css)、[pages.css](campus/pages.css) |
+| 24 秒片头、播放与转场 | [campus/media/intro.mp4](campus/media/intro.mp4)、[opening.js](campus/opening.js) 和 [scene.js](campus/scene.js) 里的 arrival |
+| 校园场景、车辆和道路 | [campus/world/](campus/world/)、[car/](campus/car/)、[network.js](campus/network.js) |
+| 选址对比、同帧对照与实验记录 | [study.js](campus/study.js)、[compare.js](campus/compare.js)、[panels.js](campus/panels.js)、[report.js](campus/report.js) |
+| 校园识别模型和训练说明 | [campus/vision/](campus/vision/) |
+
+两版共用根目录的 [models/plate-ocr.onnx](models/plate-ocr.onnx) 和 [vendor/](vendor/)。校园几何与贴图由浏览器直接读取 [detailed.bin](campus/world/detailed.bin) 和 [runtime.zip](campus/world/runtime.zip)，请保持文件名及压缩格式。库和模型的许可说明在 [licenses/](licenses/)、[Three.js](campus/world/three-LICENSE.txt) 和 [fflate](campus/world/fflate-LICENSE.txt)。
+
+## 原版实验
+
+根目录的 `app.js`、`style.css`、`vision.js` 和 `assets/` 仍供 [classic.html](classic.html) 使用。旧版的天眼觉醒入口是 [classic.html#lab](https://mufu520.github.io/LicensePlateRecognition/classic.html#lab)，新版的 `#lab` 进入部署实验室。指向 `#decode`、`#backbone`、`#record`、`#method` 和 `#frontier` 的书签仍会进入相应的旧版页面。
+
+<details>
+<summary>展开原版的课程说明、模型来源与实验记录</summary>
 
 人工智能概论第三篇第 22 章「车牌识别」的互动课程作品。读者可以从 20 张实拍训练图中选图标注，每确认一个框，浏览器就用已有标注更新轻量检测头，并在同一张保留照片上重新定位和读牌。照片、模型和推理运行时均随网站提供。
 
@@ -51,7 +79,7 @@ AI 中帧使用 [RIFE v4.6 的 ncnn 实现](https://github.com/nihui/rife-ncnn-v
 
 ## 本地运行与发布
 
-在含 `index.html` 的目录启动静态服务器，然后打开 `http://127.0.0.1:8765/`。
+在含 `classic.html` 的目录启动静态服务器，然后打开 `http://127.0.0.1:8765/classic.html`。
 
 ```sh
 python -m http.server 8765 --bind 127.0.0.1
@@ -65,7 +93,7 @@ GitHub Pages 使用 `main` 分支的 `/(root)` 目录部署。将仓库推送到
 
 | 路径 | 用途 |
 | --- | --- |
-| `index.html`、`style.css` | 实验台、图片画布、轮次记录和响应式布局 |
+| `classic.html`、`style.css` | 实验台、图片画布、轮次记录和响应式布局 |
 | `app.js` | 标注、训练轮次、图像裁切预览与实验界面 |
 | `decoder.js` | 用于字符轨迹回放 |
 | `frontier.css`、`frontier.js` | 藏帧实验布局、分阶段揭晓与 OCR 对照 |
@@ -124,3 +152,5 @@ GitHub Pages 使用 `main` 分支的 `/(root)` 目录部署。将仓库推送到
 - 浏览器运行时来自 [ONNX Runtime Web 1.17.3](https://www.npmjs.com/package/onnxruntime-web/v/1.17.3)。许可与第三方声明见 `licenses/onnxruntime*.txt`。
 
 重建 ONNX 文件时，将上面的 `yolov8n.pt`、上游 `plateNet.py` 和重命名为 `ocr.pth` 的 OCR 权重放入同一目录。使用 PyTorch 2.4.1、Ultralytics 8.3.40、ONNX 1.15.0，运行 `python tools/export_models.py <该目录>`。网站已附模型，访问和发布都无需重建。
+
+</details>

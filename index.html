@@ -1,419 +1,198 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#0c1826" />
-    <meta
-      name="description"
-      content="从游戏 AI 插帧出发，亲手标注车牌、观察 OCR 读号，再用实拍车辆检验补帧能否改善识别。"
-    />
-    <title>下一辆，请进！ · 车牌识别实验</title>
-    <link rel="icon" href="assets/pixel-car.png" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="frontier.css" />
-    <script defer src="frontier.js"></script>
-    <script defer src="vendor/ort.wasm.min.js"></script>
-    <script defer src="vision.js"></script>
-    <script defer src="sequence-analysis.js"></script>
-    <script defer src="decoder.js"></script>
-    <script defer src="app.js"></script>
-  </head>
-  <body>
-    <header>
-      <div class="wrap bar">
-        <a class="brand" href="#home"
-          ><img src="assets/pixel-car.png" alt="" />下一辆，请进！</a
-        >
-        <nav aria-label="主要导航">
-          <a href="#home">首页</a><a href="#lab">天眼觉醒</a
-          ><a href="#decode">零号译码室</a><a href="#frontier">时隙追影</a>
-        </nav>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c151c">
+  <meta name="description" content="在苏州大学未来校区的三维场景里布置虚拟摄像头，比较不同位置和天气下的车牌识别结果。">
+  <title>下一辆，请进！ · 苏州大学未来校区</title>
+  <link rel="icon" href="./campus/car.svg">
+  <link rel="stylesheet" href="./campus/site.css">
+  <link rel="stylesheet" href="./campus/network.css">
+  <link rel="stylesheet" href="./campus/pages.css">
+  <script type="importmap">{"imports":{"three":"./campus/world/three.module.js"}}</script>
+</head>
+<body>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cam" viewBox="0 0 24 24"><path d="M3 5h18l-3 8H6L3 5ZM8 13l-2 6h6M4 19h1m13-6 2 .5 2-5-2-.5"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="ar" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="m4 20 16-16M4 12v8h8M12 4h8v8"/></symbol>
+    <symbol id="rot" viewBox="0 0 24 24"><path d="M3 12c0-4 4-8 9-8s9 4 9 9-4 8-9 8c-3 0-6-2-7-4M3 5v7h6"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+    <symbol id="triangle" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4Z"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  </svg>
+  <header>
+    <button id="brand" data-route="home"><img src="./campus/car.svg" alt="">下一辆，请进！</button>
+    <nav aria-label="主导航">
+      <button data-route="home">校园全景</button><button data-route="tour">跟车巡游</button><button data-route="lab">部署实验室</button>
+      <button data-route="study">选址对比</button><button data-route="model">模型研究</button><button data-route="notes">我的研究</button>
+    </nav>
+    <div class="right">
+      <button id="returnScene" hidden><svg><use href="#back"/></svg><span>返回场景</span></button>
+      <button id="weatherBtn" aria-expanded="false"><svg><use href="#sun"/></svg><span>晴天</span><svg><use href="#down"/></svg></button>
+      <button class="square" id="full" title="全屏" aria-label="全屏"><svg><use href="#move"/></svg></button>
+    </div>
+    <div id="forecast" class="panel" hidden></div>
+  </header>
+  <main id="app" data-view="home">
+    <div id="stage">
+      <div id="campus">
+        <canvas id="bird" aria-label="未来校区三维场景，拖动旋转，按住 Shift 拖动平移，滚轮缩放"></canvas>
+        <div id="shade"></div><div id="pins"></div>
+        <div id="zone" class="glassbar"><button data-sector="east">一期主校区</button><button data-sector="west">二期示意</button></div>
+        <button id="replayFilm" class="dark" aria-label="重播片头"><svg><use href="#triangle"/></svg>重播片头</button>
+        <button id="orbitReset" class="dark" title="复位到当前路段"><svg><use href="#rot"/></svg>复位</button>
+        <div id="routeBar" hidden>
+          <button class="dark" data-map><svg><use href="#pin"/></svg><span id="currentRoad"></span><svg><use href="#down"/></svg></button>
+          <button class="dark" id="reverse" title="切换行车方向">⇄ 调头</button>
+          <button class="dark" id="cruiseLink">沿路跟车</button>
+        </div>
       </div>
-    </header>
-    <main id="home" class="wrap">
-      <section class="cover" aria-labelledby="cover-title">
-        <img
-          class="cover-art"
-          src="assets/night-gate.webp"
-          fetchpriority="high"
-          alt="像素雨夜里，黄色小车停在校园门岗的扫描灯下。"
-        />
-        <div class="cover-copy">
-          <p class="course">人工智能概论 · 第 22 章</p>
-          <h1 id="cover-title">下一辆，<br /><span>请进！</span></h1>
-          <p class="lead">先教 AI 找到车牌，再看它怎样读号。<br />最后试试：补一帧，能多读对一位吗？</p>
-          <a class="launch" href="#lab"
-            >进入天眼觉醒 <span aria-hidden="true">▶</span></a
-          >
-        </div>
-      </section>
-      <section class="brief">
-        <div>
-          <p class="course">作业介绍</p>
-          <h2>一块车牌，<br />三个实验</h2>
-        </div>
-        <div class="brief-copy">
-          <article><h3><a href="#lab">天眼觉醒 · 找到车牌 →</a></h3>
-            <p>从 20 张实拍照片中选一张，亲手框出车牌。YOLOv8n 从图中提取特征，浏览器用你确认的标注训练出一组属于你的检测头权重。每画完一张，就看同一辆测试车上的框移到了哪里、置信度变了多少。</p></article>
-          <article><h3><a href="#decode">零号译码室 · 读出号码 →</a></h3>
-            <p>找到车牌后，轮到字符识别。选一张车牌裁图，逐步回放 OCR 的输出，看模型在哪一位犹豫、给出了哪些候选，再看 CTC 怎样合并重复字符、跳过空白，拼出完整号码。</p></article>
-          <article><h3><a class="gap-entry" href="#frontier">时隙追影 · 补出一帧 →</a></h3>
-            <p>游戏里的 AI 插帧会根据前后画面补出一帧，让运动更连贯。我们想知道：车辆快速掠过时，补出的笔画能帮 OCR 多读对一个字吗？先封存摄像头的中间帧，比较补帧前后的读数，最后揭晓真帧，放大看那一笔。</p></article>
-        </div>
-      </section>
-    </main>
-    <main class="wrap" id="lab" hidden>
-      <section class="intro">
-        <div>
-          <h1>天眼觉醒</h1>
-        </div>
-        <div class="progress">
-          <strong id="count">0 / 20</strong><span>已标注的训练图</span>
-          <div id="bars" aria-hidden="true"></div>
-        </div>
-      </section>
-      <p id="status" role="status">正在载入本地模型和样本…</p>
-      <button id="retry" hidden>重新载入</button>
-      <div class="panels">
-        <section class="card">
-          <div class="cardhead">
-            <div>
-              <h2>训练图标注</h2>
-            </div>
-            <select id="sample" aria-label="选择训练图"></select>
-          </div>
-          <canvas
-            id="train"
-            width="720"
-            height="448"
-            tabindex="0"
-            aria-label="训练图。在照片上拖动绘制车牌框，拖动角点调整。也可以使用下方坐标输入。"
-          ></canvas>
-          <div class="pad">
-            <div class="caption">
-              <span id="scene"></span><span>拖动绘框 · 拖角缩放</span>
-            </div>
-            <div class="cropRow">
-              <div class="mini" id="userCrop"></div>
-              <div>
-                <small>标注裁图</small>
-                <p id="boxSize">请框住完整车牌</p>
-              </div>
-            </div>
-            <button class="readCrop" id="readCrop" disabled>试读我的框</button>
-            <output id="trial"></output>
-            <details class="coords">
-              <summary>精确调整坐标</summary>
-              <div id="fields"></div>
-            </details>
-            <button class="primary" id="submit" disabled>
-              确认标注并检测 <span>→</span>
-            </button>
-          </div>
-        </section>
-        <section class="card">
-          <div class="cardhead">
-            <div>
-              <h2>固定测试图</h2>
-            </div>
-            <label class="check"
-              ><input id="truth" type="checkbox" /> 显示标准框</label
-            >
-          </div>
-          <canvas
-            id="test"
-            width="720"
-            height="448"
-            aria-label="固定测试图及检测结果"
-          ></canvas>
-          <div class="pad">
-            <div class="caption">
-              <span class="legend"><b></b> 本轮 <i></i> 上轮</span
-              ><span id="roundLabel">等待第一张标注</span>
-            </div>
-            <div class="metrics">
-              <div><small>检测置信度</small><strong id="score">—</strong></div>
-              <div>
-                <small>框重合度 · IoU</small><strong id="overlap">—</strong>
-              </div>
-            </div>
-            <div class="cropRow ocr">
-              <div class="mini" id="modelCrop"></div>
-              <div>
-                <small>裁图 OCR 读数</small><strong id="text">—</strong>
-              </div>
-            </div>
-          </div>
-        </section>
+      <div id="intro">
+        <div class="location"><svg><use href="#pin"/></svg>苏州大学未来校区 · 车牌识别实验</div>
+        <h1>一辆车穿过校园，<br><span>哪里能看清车牌？</span></h1>
+        <div class="actions"><button class="gold" data-map><svg><use href="#pin"/></svg>全校选点</button>
+        <button class="glass" id="drive"><svg><use href="#triangle"/></svg>跟车巡游</button>
+        <button id="bendTest" data-route="study">弯道实验 <svg><use href="#ar"/></svg></button></div>
       </div>
-      <section class="record" id="record">
-        <div>
-          <h2>轮次记录</h2>
-        </div>
-        <div id="history" aria-label="选择检测轮次"></div>
-        <p id="historyNote"></p>
-        <canvas
-          id="trend"
-          width="720"
-          height="112"
-          aria-label="固定测试图各轮框重合度变化，可通过轮次按钮查看精确数值"
-        ></canvas>
-      </section>
-      <section id="backbone" class="lab-theory" aria-labelledby="backbone-title">
-        <h2 id="backbone-title">天眼解剖室</h2>
-        <p>你画的是一个框，模型收到的却是上千个位置的特征。沿着刚才的检测过程，拆开看一张照片怎样变成四个框坐标。</p>
-
-        <h3>卷积怎样看见一条边？</h3>
-        <p>看左图车牌上白字与蓝底的交界。把灰度图上一小块像素与右侧的 3 × 3 卷积核逐项相乘，再把九项加起来。如果这一块亮度均匀，左右两列的贡献会抵消；如果亮度从左到右突变，响应的绝对值就会变大。同一组系数滑过整幅图，这叫权重共享。</p>
-        <div class="feature-view">
-          <figure><img src="assets/scene-12.jpg" id="feature-photo" width="720" height="448" loading="lazy" alt="白色汽车尾部，蓝色车牌向右上方倾斜"><figcaption>同一张实拍图 · 原始画面</figcaption></figure>
-          <figure><img src="assets/lab-sobel-x.webp" id="feature-map" width="360" height="224" loading="lazy" alt="水平亮度梯度的绝对值，较亮的位置有较强的左右亮度变化"><figcaption><label for="feature-choice">观察视图</label> <select id="feature-choice"><option value="sobel">卷积示范 · Sobel 边缘</option><option value="6">YOLO 特征 · 通道 6</option><option value="60">YOLO 特征 · 通道 60</option></select></figcaption></figure>
-        </div>
-        <div class="feature-reading" aria-live="polite">
-          <pre id="feature-values" aria-label="当前视图对应的卷积核或特征图尺寸">−1   0  +1
-−2   0  +2
-−1   0  +1</pre>
-          <p id="feature-note">Sobel 是教学用的手工卷积核。右图显示响应的绝对值：白色越亮，左右亮度差越大。车牌笔画和后备厢接缝都会发亮，单靠这一层还分不出哪里是车牌。</p>
-        </div>
-
-        <h3>YOLO 怎样一次查看整张照片？</h3>
-        <p>早期 YOLO 把检测写成一次整图预测：网络保留特征的位置，在不同位置同时估计“这里有什么、框在哪里”。标准 YOLOv8 会融合 P3、P4、P5 三种尺度的特征。本站截取 YOLOv8n 主干的前五个模块，在 P3 接上由你训练的单类别检测头。</p>
-        <ol class="feature-flow" aria-label="本站检测器的特征尺寸变化">
-          <li><strong>720 × 448</strong>原始照片</li><li><strong>360 × 224</strong>RGB 网络输入</li><li><strong>45 × 28 × 64</strong>P3 空间网格与通道</li><li><strong>1,260 个位置</strong>逐位置打分、估框</li>
-        </ol>
-        <p>输入经过三次步幅为 2 的卷积，P3 上相邻两格的中心在输入图上相距 8 像素，折回原图就是 16 像素。这是采样间距。每格实际能“看见”的范围叫<strong>感受野</strong>，随着卷积层叠加，它可以覆盖相邻多格。切到右图两个真实 P3 通道，你能看到同一位置产生了不同响应。</p>
-
-        <h3>你画的框，怎样改变下一轮预测？</h3>
-        <p>检测头把每格左、中、右三个位置各自的 64 维特征拼起来，再添一个常数，得到 193 维向量 <i>f</i>。你的标注把中心附近的格子标为正例，把框外较远的格子标为负例。每次更新还会抽取三个背景候选，挑出当前得分最高的一个，让模型重点纠正容易误认的背景。</p>
-        <div class="learning-rule"><code>p = σ(w · f)<br>w ← w + 0.09 (y − p) f</code><p>这里的 <i>p</i> 是车牌分数，<i>y</i> 是标注给出的 0 或 1。如果一个背景格得到 0.8 分，更新方向就是 −0.072<i>f</i>；若它是正例，则是 +0.018<i>f</i>。这解释了为什么同一块车身被你框进去或留在框外，会给模型相反的学习信号。</p></div>
-        <p>另外四组权重学习中心偏移和宽高。宽度目标写成 ln(框宽 / 160)，推理时再用指数还原；这样同样的相对缩放对应同样的目标变化。检测器从得分最高的 16 个位置里，保留靠近峰值且分数足够高的候选，用分数的四次方加权合框。最后显示的置信度取最高位置分数，IoU 则比较合成框与标准框。因此，一轮训练可能让置信度上升，却把框画得更偏。</p>
-        <p class="theory-sources"><a href="https://arxiv.org/abs/1506.02640">YOLO 原论文 ↗</a><a href="https://github.com/ultralytics/ultralytics/blob/v8.3.40/ultralytics/cfg/models/v8/yolov8.yaml">YOLOv8 官方结构配置 ↗</a></p>
-      </section>
-      <details id="method">
-        <summary>实验原理与素材来源</summary>
-        <div class="method">
-          <article>
-            <h3>模型学了什么？</h3>
-            <p>
-              YOLOv8n
-              前五层提取图像特征。每轮用你已确认的框训练轻量检测头，学习判断车牌位置、估计宽高。修改标注会从同一起点重训。固定测试图始终只用于观察。
-            </p>
-          </article>
-          <article>
-            <h3>怎样读结果？</h3>
-            <p>
-              置信度是模型给候选位置的分数。IoU
-              是预测框与标准框的交集面积除以并集面积。两者可能朝不同方向变化。低于
-              50% 的预测显示为未检出。
-            </p>
-          </article>
-          <article>
-            <h3>字符从哪里来？</h3>
-            <p>
-              浏览器按预测框裁图，交给中文车牌序列识别网络，用 CTC
-              解码输出字符。框里缺字、倾斜或模糊都可能让读数出错。照片来自 CCPD
-              公开样例，模型及许可见仓库 README。
-            </p>
-          </article>
-        </div>
-      </details>
-    </main>
-    <main id="decode" class="wrap" hidden>
-      <section class="intro">
-        <h1>零号译码室</h1>
-        <label
-          >车牌样本
-          <select id="signalSample">
-            <option>车尾近景</option>
-            <option>夜间车牌</option>
-            <option>倾斜车牌</option>
-          </select></label
-        >
-      </section>
-      <p class="signal-intro">
-        一张车牌，怎样变成一串文字？沿着模型的输出序列，逐步看它写下号码。
-      </p>
-      <p id="signalStatus" role="status"></p>
-      <button id="signalRetry" hidden>重试识别</button>
-      <div id="signalView" hidden>
-        <div class="signal-grid">
-          <section class="signal-card">
-            <h2>模型看到的图</h2>
-            <figure class="signal-image">
-              <canvas
-                id="signalCrop"
-                width="168"
-                height="48"
-                aria-label="当前送入识别模型的车牌图像"
-              ></canvas>
-            </figure>
-            <p>输入尺寸 168 × 48 像素</p>
-          </section>
-          <section class="signal-card">
-            <h2>这一步的候选</h2>
-            <div id="signalRanks"></div>
-          </section>
-        </div>
-        <section class="signal-card transport">
-          <h2>字符轨迹</h2>
-          <p>点选任意一格，或播放整条序列。</p>
-          <div id="signalStrip" aria-label="逐步查看输出"></div>
-          <label class="signal-scrub"
-            ><span id="stepLabel"></span
-            ><input
-              type="range"
-              min="0"
-              value="0"
-              id="signalStep"
-              aria-label="识别时间步"
-          /></label>
-          <div class="signal-buttons">
-            <button id="stepBack">上一步</button
-            ><button id="signalPlay">播放</button
-            ><button id="stepNext">下一步</button>
-          </div>
-          <div class="signal-output">
-            <div>
-              <h3>已拼出的号码</h3>
-              <output id="signalText"></output>
-            </div>
-            <p id="signalRule"></p>
-          </div>
-        </section>
-        <section
-          class="analysis-panel signal-card"
-          aria-labelledby="analysisTitle"
-        >
-          <h2 id="analysisTitle">序列解码 · 进阶分析</h2>
-          <p>
-            同一张车牌上，模型在哪一步最犹豫？点选图中的时间步，可以沿着回放找到它。
-          </p>
-          <div class="analysis-grid">
-            <div>
-              <h3>字符后验热力图</h3>
-              <p>
-                每列是一个时间步。颜色越亮，该字符的模型概率越高。图中展示空白和本次读出的字符。
-              </p>
-              <div class="plot-scroll">
-                <canvas
-                  id="posteriorPlot"
-                  width="720"
-                  height="260"
-                  aria-label="字符概率热力图，按时间排列；可用下方滑块选择时间步"
-                ></canvas>
-              </div>
-              <div class="heat-key">
-                <span>0%</span><i></i><span>100%</span>
-              </div>
-            </div>
-            <div>
-              <h3>预测熵曲线</h3>
-              <p>
-                峰值处的分数更分散。熵按全部候选类别计算，单位为比特（bit）。
-              </p>
-              <div class="plot-scroll">
-                <canvas
-                  id="entropyPlot"
-                  width="720"
-                  height="210"
-                  aria-label="各步预测熵曲线，与热力图共用时间轴"
-                ></canvas>
-              </div>
-              <button id="entropyPeak" type="button">定位熵峰值</button>
-            </div>
-          </div>
-          <label class="signal-scrub analysis-scrub"
-            ><output id="frameStats"></output
-            ><input
-              id="analysisStep"
-              type="range"
-              min="0"
-              value="0"
-              aria-label="进阶分析时间步"
-          /></label>
-          <details class="ctc-note">
-            <summary>推导 · 一串号码的概率怎样计算？</summary>
-            <p>
-              CTC
-              允许多条路径拼出同一串号码。例如「9、9、空白、9」和「9、空白、9、9」都会得到「99」。前向算法把所有能拼出目标号码的路径概率加起来。
-            </p>
-            <div class="equation">
-              P(y | x) = ∑<sub>π : B(π) = y</sub> ∏<sub>t</sub>
-              p<sub>t</sub>(π<sub>t</sub> | x)
-            </div>
-            <p>
-              这里 x 是裁图，π 是逐步输出的路径，B 表示合并连续重复并移除空白，y
-              是本次贪心解码得到的号码。
-            </p>
-            <dl id="pathStats"></dl>
-            <p>两项数值都来自当前模型；判断号码是否正确还需要人工核对。</p>
-            <p class="paper-ref">
-              推导出处：Graves 等，ICML 2006，《Connectionist Temporal
-              Classification》，第 3 至 4 节。
-            </p>
-          </details>
-        </section>
+      <div id="orient"><span>点车道布设 · 拖动旋转 · Shift 拖动平移 · 滚轮缩放</span><button class="dark" id="resetHome"><svg><use href="#rot"/></svg>复位</button></div>
+      <div id="rig" hidden>
+        <div class="rig-head"><button id="leave" aria-label="返回全景"><svg><use href="#back"/></svg></button><b id="rigName"></b><button id="rigReset">恢复预设</button></div>
+        <div class="switches" id="rigPresets"></div>
+        <div id="sliders"></div>
+        <div id="rigActions" class="row"><button id="centerOn" class="subtle">对准车道</button><button class="subtle" id="pinHere"><svg><use href="#save"/></svg>加入巡游</button></div>
+        <p id="rigTip"></p>
       </div>
-    </main>
-    <main id="frontier" class="wrap" hidden>
-      <section class="intro">
-        <h1>时隙追影</h1>
-        <label>选择片段<select id="gap-case"><option value="lane">白色 SUV · 首字细笔画</option><option value="cross">白色轿车 · 相似字符</option><option value="blur">灰色轿车 · 模拟拖影</option></select></label>
-      </section>
-      <p class="signal-intro">藏起摄像头拍到的中间帧。只给 AI 看前后两张，它能补回足以读清车牌的那一笔吗？</p>
-      <section class="gap-console" aria-labelledby="gap-observe">
-        <div class="gap-section-head"><h2 id="gap-observe">追踪同一块车牌</h2><p id="gap-meta"></p></div>
-        <div class="gap-strip">
-          <figure><figcaption>前帧 A</figcaption><canvas id="gap-a" width="640" height="360" aria-label="前帧车辆和车牌位置"></canvas><canvas class="gap-plate" id="gap-crop-a" width="300" height="90" aria-label="本帧车牌局部放大"></canvas></figure>
-          <figure><figcaption id="gap-mid-label">中间时刻</figcaption><div class="gap-mid"><span id="gap-seal">真帧已封存</span><canvas id="gap-i" width="640" height="360" aria-label="RIFE 根据前后帧推算的中间画面" hidden></canvas></div><canvas class="gap-plate" id="gap-crop-i" width="300" height="90" aria-label="本帧车牌局部放大" hidden></canvas></figure>
-          <figure><figcaption>后帧 C</figcaption><canvas id="gap-c" width="640" height="360" aria-label="后帧车辆和车牌位置"></canvas><canvas class="gap-plate" id="gap-crop-c" width="300" height="90" aria-label="本帧车牌局部放大"></canvas></figure>
+      <div id="film">
+        <canvas id="frame" width="1280" height="720" aria-label="机位实际渲染画面"></canvas>
+        <div id="box" hidden></div>
+        <div class="cameraLabel"><i></i><span id="cameraName"></span></div>
+        <button id="swap" aria-label="查看当前摄像头" title="查看当前摄像头"><svg><use href="#expand"/></svg></button>
+        <div id="filmTime"></div>
+        <div id="labResult" aria-live="polite"></div>
+      </div>
+      <div id="thumbBtns"><button id="prev" aria-label="上一机位">‹</button><span id="thumbLabel"></span><button id="next" aria-label="下一机位">›</button></div>
+      <div id="feedBar" hidden><button class="dark" data-map><svg><use href="#pin"/></svg><span id="roadTitle">选择路段</span></button><div class="switches" id="camSwitch"></div></div>
+      <button id="toLab" class="dark" hidden><svg><use href="#adjust"/></svg>调整机位</button>
+      <section id="tour" hidden aria-label="沿校园车道跟车">
+        <div class="tourTop">
+          <button class="dark" data-map><svg><use href="#pin"/></svg><span id="tripName"></span><svg><use href="#down"/></svg></button>
+          <div class="glassbar" id="follow"><button data-look="0">跟车</button><button data-look="1">斜上方</button><button data-look="2">俯视</button></div>
+          <button id="listCams" class="dark"><svg><use href="#cam"/></svg>沿途机位</button>
+        </div>
+        <div id="radar"><canvas width="402" height="338" aria-label="行车进度小地图"></canvas><div id="radarText"></div></div>
+        <div id="tripLabel"><span></span><b></b></div>
+        <div id="camList" class="panel" hidden></div>
+        <div class="timelineBox">
+          <div class="row cruiseHeadline"><div><b id="travelled"></b><small id="travelSpeed"></small></div><button id="followNext" class="subtle">到下一机位 →</button></div>
+          <div id="tourProgress"><input type="range" id="odometer" min="0" value="0" step=".1" aria-label="车辆沿路行驶位置"><div id="stationMarks"></div></div>
+          <div class="row">
+            <div class="tripActions">
+              <button class="gold square" id="travelToggle" aria-label="暂停"><svg><use href="#pause"/></svg></button>
+              <button id="travelRate" class="secondary">1×</button>
+              <button id="turnBack" class="secondary">⇄ 调头</button>
+            </div>
+            <button class="gold" id="dropCam"><svg><use href="#cam"/></svg>前方布点</button>
+          </div>
         </div>
       </section>
-      <section id="gap-results" class="gap-panel" hidden>
-        <h2>多给 OCR 一帧，读数变了吗？</h2>
-        <div class="gap-pair"><div><h3>两张实拍端点 · A + C</h3><output id="gap-base"></output></div><div><h3>加入 AI 补帧 · A + Î + C</h3><output id="gap-extra"></output></div></div>
-        <p id="gap-votes"></p>
+    </div>
+    <aside id="side" class="panel" hidden>
+      <section id="labSettings">
+        <div class="row"><h2>部署实验室</h2><button class="subtle" data-compare>同帧对照 ↗</button></div>
+        <div class="previewSlot"></div>
+        <div class="row smallHead">光照与天气</div>
+        <div id="weatherLab" class="switches"></div>
+        <div class="pair">
+          <label>车速<select id="speed"><option value="10">10 km/h</option><option value="15">15 km/h</option><option value="20">20 km/h</option><option value="30">30 km/h</option></select></label>
+          <label>画面分辨率<select id="resolution"><option value="1280">1280 × 720</option><option value="960">960 × 540</option><option value="640">640 × 360</option></select></label>
+        </div>
+        <div class="row field"><span>虚拟车牌</span><button id="shuffle" class="subtle">换一辆</button></div>
+        <div class="row field"><span>识别模型</span><button id="modelBtn" class="subtle" data-route="model"></button></div>
+        <button class="gold wide" id="runTrial"><svg><use href="#triangle"/></svg>开始实验</button>
+        <button id="otherCams" class="wide secondary"><svg><use href="#cam"/></svg>我的机位</button>
       </section>
-      <div class="gap-actions"><button id="gap-next" type="button" disabled>查看 AI 补帧</button><p id="gap-status" role="status"></p></div>
-      <section id="gap-answer" class="gap-panel" hidden>
-        <h2>揭晓摄像头拍到的那一帧</h2><p id="gap-verdict"></p>
-        <div class="gap-pair gap-crops"><figure><figcaption>AI 补帧 · 车牌局部</figcaption><canvas id="gap-zoom-i" aria-label="补帧车牌局部放大"></canvas></figure><figure><figcaption>留出真帧 B · 同一区域</figcaption><canvas id="gap-zoom-b" aria-label="真实中间帧车牌局部放大"></canvas></figure></div>
-        <label class="gap-focus">对照区域<select id="gap-focus"><option value="full">整块车牌</option><option value="0">左侧笔画</option><option value="1">中段笔画</option><option value="2">右侧笔画</option></select></label>
-        <p id="gap-tally"></p>
+      <section id="readout">
+        <div class="row"><h2>车牌识别</h2><button class="subtle" data-route="model" id="algo"></button></div>
+        <div id="cropHolder"><canvas id="crop" width="352" height="112"></canvas><span id="noCrop">等待车辆进入画面</span></div>
+        <div class="row result"><b id="prediction"></b><span id="status"></span></div>
+        <div class="row field"><span>虚拟车牌</span><b id="truth"></b></div>
+        <div class="row field"><span>当前条件</span><span id="environment"></span></div>
+        <div id="optics" title="物距和夹角由三维模型测量。正对牌面为 0°。框宽来自像素检测，可能框到其他蓝色物体。">
+          <div><small>镜头到车牌</small><b id="sightDistance">—</b></div>
+          <div><small>牌面斜视角</small><b id="incidence">—</b></div>
+          <div><small>检测框宽度</small><b id="boxWidth">—</b></div>
+        </div>
+        <div class="rule"></div>
+        <div class="row"><h3>本次行驶</h3><span id="count"></span><button class="subtle" data-compare>同帧对照 ↗</button></div>
+        <div id="progress"><i></i></div>
+        <div class="row field"><span>整牌读对</span><b id="hits"></b></div>
+        <div class="row field"><span title="从第 3 个连续读对的采样点起算，到达参考线的时间">连续读对 3 帧后余时</span><b id="lead"></b></div>
+        <button id="saveTrial" class="gold wide" disabled><svg><use href="#save"/></svg>保存到我的研究</button>
+        <button id="analyze" class="wide secondary">分析完整行程</button>
+        <p id="feedback">同一张相机画面进入识别器，预设号码仅用于核对。每秒采样 5 次，推理较慢时按帧等待。</p>
       </section>
-      <section class="gap-method"><h2>这场盲测怎样判分？</h2>
-        <div class="gap-notes"><article><h3>缺失的一帧</h3><p>RIFE 从两张端点画面估计中间时刻的运动，再将两侧的图像对齐、融合。补帧已离线生成，模型输入只有 A、C。真帧 B 封存到揭晓时，供人核对笔画。</p></article>
-        <article><h3>公平的对照</h3><p>点击识别时，浏览器用同一个中文 OCR 逐帧读号。两组各自收集逐帧读出的候选号码，再用 CTC 计算每个候选在各帧上的对数概率之和，取分数最高者。两组都以人工核验的整牌号码判分。</p></article>
-        <article><h3>怎样理解结果</h3><p>三组来自同一段街景实拍。前两组对端点降采样并加轻微噪声，车牌只剩约 35 像素宽；第三组模拟方向拖影。真帧 B 保留原始细节。这里特意选入两组补帧有效的案例和一组失败对照，供逐字观察。</p></article></div>
-        <p class="gap-links"><a href="https://github.com/fanghon/lpr/blob/0e83b6128436d9059048378546ead1f5afbc5e73/test.mp4">实拍视频 · fanghon/lpr ↗</a><a href="https://arxiv.org/abs/2011.06294">RIFE 插帧论文 ↗</a><a href="https://github.com/nihui/rife-ncnn-vulkan/releases/tag/20221029">插帧实现 ↗</a></p>
-      </section>
-      <article class="gap-paper" aria-labelledby="gap-paper-title">
-        <p class="course">研究方案 · 高速公路门架</p>
-        <h2 id="gap-paper-title">用按需插帧复核高速车辆的车牌号码</h2>
-        <p class="paper-abstract"><strong>摘要</strong>　同一辆车经过门架时，前一帧可能读成「8」，后一帧却读成「B」。我们提出一种按需插帧方法：先用实拍帧识别车牌，仅在候选号码难以区分时，把两张车牌图交给后台线程补帧。研究目标是在相同的通行时限内，提高完整号码的识别准确率。</p>
-
-        <section><h3>什么时候值得补一帧？</h3>
-          <p>YOLO 先定位车牌，跟踪器把同一辆车的检测框连成一条轨迹。OCR 为每个候选号码计算它在各张真帧上的 CTC 得分。我们将对数得分按帧取平均，再看第一名与第二名的分差。即使某一帧看错了，只要其他清晰帧已足以区分两个候选，就可以直接报号。</p>
-          <p>触发补帧需要同时满足三个条件：<strong>同一条可靠轨迹上出现读数分歧、前两名分差低于阈值、剩余时间足够完成复核。</strong>分差阈值用单独一批带标注的录像标定。如果车辆交会导致轨迹不明，或车牌在两个画面里都被遮住，就继续等真帧；到时仍读不清，记录为「待确认」。</p>
-        </section>
-
-        <section><h3>让采集继续，让难例单独计算</h3>
-          <dl class="paper-lanes"><div><dt>采集与识别</dt><dd>读取新帧 → 检测并跟踪车牌 → 汇总真帧读数</dd></div><div><dt>后台复核线程</dt><dd>接收有分歧的车辆 → 裁取车牌周围区域 → RIFE 补帧 → OCR 复读</dd></div></dl>
-          <p>主流程把车辆轨迹编号、两张裁图和截止时间一起送入有容量上限的队列，随即处理下一帧。每辆车最多保留一个待办任务。假如后台还在计算，摄像头又拍到一张足以确定号码的清晰真帧，就按真帧结案；迟到的后台结果不能覆盖它。</p>
-          <p>补帧的读数可以提示另一个候选。系统会回到原始帧重新比较这些候选，只有真帧也支持、分差达到确认门槛时才报号。这样，模型在合成画面上补出的一笔，就不会被误当成摄像头又拍到了一次。</p>
-        </section>
-
-        <section><h3>怎样检验准确率是否提高？</h3>
-          <p>让同一批门架录像按原始时间戳播放两次。对照组只融合多张真帧，实验组增加上述按需插帧的后台线程。两组使用相同设备、检测器、OCR 和出结果时限。后台计算期间到达的新真帧，两组都可以用。另由人工核验每辆车的整牌号码，封存为评分答案。</p>
-          <p>每辆车只计一次，以<strong>截止前完整读对的车辆数 ÷ 全部核验车辆数</strong>作为主要指标，漏检、超时和待确认均计入分母。另外单列补帧挽回了几辆、把几辆原本正确的车带错，以及从入画到出结果的第 95 百分位延迟。这能看出少数难例是否拖慢了整条车道。</p>
-        </section>
-
-        <section><h3>初步观察与局限</h3>
-          <p>白色 SUV 的两张端点各错一位，补帧单独读出了完整号码。白色轿车的两张端点在同一位上意见相反，加入补帧后融合结果选对了字母。灰色轿车在两种条件下都未读对。本轮筛查了 53 组帧对与退化参数组合，其中 16 组的双帧基线读错，逐一补帧后选出前述两例。它们来自定向筛选，车辆时速未经测量；道路准确率仍需用独立的连续过车录像估计。</p>
-          <p>算力是另一项约束。每次复核要等后一帧到达，再承担插帧、额外 OCR 和排队开销。独立线程可以让采集继续，两条流程仍可能争用同一块 GPU 和显存。车流高峰时应优先保障真帧识别，队列满或任务即将超时就跳过补帧。本站演示采用离线生成的中帧和浏览器现场 OCR，实时门架线程方案的吞吐量与延迟仍待实测。</p>
-        </section>
-      </article>
-    </main>
-  </body>
+    </aside>
+    <div id="track" hidden>
+      <div class="row trackInfo"><b id="clipName">东门入校车道</b><div class="legend"><span>读对</span><span>读错</span><span>未读出</span><span>未分析</span></div></div>
+      <div class="row transport">
+        <button id="play" class="gold square" aria-label="播放"><svg><use href="#triangle"/></svg></button>
+        <button id="stepL" class="square" aria-label="上一个采样点">‹</button>
+        <div id="timeline"><div id="cells"></div><input id="scrub" type="range" value="0" min="0" max="24" aria-label="采样帧"></div>
+        <button id="stepR" class="square" aria-label="下一个采样点">›</button>
+        <output id="duration"></output>
+      </div>
+    </div>
+    <section id="research" hidden aria-labelledby="pageHeading">
+      <div class="pageTop">
+        <div class="pageName"><h1 id="pageHeading" tabindex="-1"></h1><span id="pageLead"></span></div>
+        <div id="pageTools"></div>
+      </div>
+      <div id="pageBody"></div>
+    </section>
+  </main>
+  <dialog id="drawer" class="panel">
+    <div class="row drawerHead"><h2 id="drawerTitle"></h2><button class="square" id="exitDrawer" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="drawerContent"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <div id="loading"><img src="./campus/car.svg" alt=""><b>下一辆，请进！</b><span>正在加载未来校区</span><progress max="1" value="0"></progress></div>
+  <section id="opening" hidden aria-label="《下一辆，请进！》校园片头">
+    <canvas id="ambientFilm" width="40" height="23" aria-hidden="true"></canvas>
+    <div id="cinema">
+      <video id="introVideo" muted playsinline preload="auto" aria-label="苏州大学未来校区。校园双塔、镜池、林荫路和东门。换成一台摄像头呢？"></video>
+      <canvas id="arrival" width="1280" height="720" aria-hidden="true"></canvas>
+    </div>
+    <div class="openingTools">
+      <div class="openingTop"><span class="openingBrand"><img src="./campus/car.svg" alt="">下一辆，请进！</span><button type="button" id="skipFilm">跳过片头<svg><use href="#ar"/></svg></button></div>
+      <button type="button" id="beginFilm" hidden><svg><use href="#triangle"/></svg>播放片头</button>
+      <div class="openingTrack">
+        <button id="toggleFilm" aria-label="暂停片头"><svg><use href="#pause"/></svg></button>
+        <span id="filmElapsed">00:00</span><input id="introSeek" aria-label="片头时间" type="range" min="0" max="24" step="0.01" value="0"><span id="filmTotal">00:24</span>
+        <button id="fullFilm" type="button" aria-label="全屏观看" title="全屏观看"><svg><use href="#move"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <script type="module">
+    // Keep bookmarks for the sections that exist only in the original site.
+    if (['#frontier','#decode','#backbone','#record','#method'].includes(location.hash)) {
+      location.replace('./classic.html' + location.search + location.hash);
+    } else import('./campus/app.js').catch(err => {
+      console.error(err);
+      document.querySelector('#opening').hidden=true
+      const el=document.querySelector('#loading'); el.hidden=false;
+      el.querySelector('span').textContent=location.protocol==='file:'?'请通过 GitHub Pages 打开，或在完整仓库根目录启动本地 HTTP 服务。':'加载失败，请确认浏览器允许 WebGL 2。'+err.message;
+      el.querySelector('progress').hidden=true;
+    });
+  </script>
+</body>
 </html>

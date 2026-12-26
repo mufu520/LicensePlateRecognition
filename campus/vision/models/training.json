@@ -1,0 +1,14 @@
+{
+  "seed": 29113,
+  "classes": "京沪津渝冀晋蒙辽吉黑苏浙皖闽赣鲁豫鄂湘粤桂琼川贵云藏陕甘青宁新0123456789ABCDEFGHJKLMNPQRSTUVWXYZ",
+  "architecture": [
+    192,
+    96,
+    65
+  ],
+  "epochs": 18,
+  "train": 33280,
+  "validation": 4160,
+  "correct": 4130,
+  "scope": "单个合成字符。训练与验证共用同一套字体，验证样本独立随机生成。"
+}
