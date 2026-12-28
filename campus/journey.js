@@ -7,14 +7,14 @@ import {gateExperiment} from './gate.js'
 import {gymStudy,gymShot,gymPlate,ids,gymKey,gymCounts,highest,pairs} from './gym.js'
 import {climate} from './evidence.js'
 export const chapters={guide:'选址挑战',findings:'北岸弯道',weather:'体育馆外',timing:'东门通行',decision:'门岗决策'}
-const names=['findings','weather','timing']
+const names=['guide','findings','weather','timing']
 const pic=(k,alt)=>`<img class="jPicture" width="800" height="450" src="${shot(k+'.webp')}" alt="${alt}" decoding="async">`
 const info=(copy)=>`<p class="jInfo"><span aria-hidden="true">i</span>${copy}</p>`
 const title=(eyebrow,h1,desc)=>`<div class="jIntro"><div class="jKicker"><i></i>${eyebrow}</div><h1 tabindex="-1">${h1}</h1><p>${desc}</p></div>`
 const next=(heading,explanation,action)=>`<div class="jNext"><div><h2>${heading}</h2><p>${explanation}</p></div><div class="jAction">${action}</div></div>`
 const time=n=>(n/5).toFixed(1)
-const shareButton=location.protocol==='file:'?'':'<button class="jText jCopy" data-share>复制实验链接</button>'
-const siteTabs=current=>`<div class="jCases" aria-label="公开实验地点">${names.map((key,i)=>`<a href="#${key}" data-trip="${key}" ${key===current?'aria-current="page"':''}><small>0${i+1}</small> ${chapters[key]}</a>`).join('')}${shareButton}</div>`
+const shareButton=location.protocol==='file:'?'':'<button class="jText jCopy" aria-label="复制实验链接" title="复制实验链接" data-share><span>复制实验链接</span></button>'
+const siteTabs=current=>`<div class="jCases jTopics" role="navigation" aria-label="研究发现中的实验">${names.map((key,i)=>`<a href="#${key}" data-trip="${key}" ${key===current?'aria-current="page"':''}>${i?'<small>0'+i+'</small> ':''}${chapters[key]}</a>`).join('')}${current==='guide'?'':shareButton}</div>`
 const source='三维模拟回放 · 合成字符 MLP'
 const noGuessTitle='如果只能装一台摄像头，<em>你选哪儿？</em>'
 export function researchPath({visit,explore,notify}){
@@ -60,7 +60,7 @@ export function researchPath({visit,explore,notify}){
   function vote(){
     const selected=guess?countRun(examples[guess+'wet']).hits:null
     const best= Math.max(...['A','B','C'].map(id=>countRun(examples[id+'wet']).hits))
-    root.innerHTML=title('苏州大学未来校区　/　北岸弯道　·　约 2 分钟',
+    root.innerHTML=siteTabs('guide')+title('苏州大学未来校区　/　北岸弯道　·　约 2 分钟',
       !guess?noGuessTitle:'雨夜里，<em>入弯前</em>读对的帧数最多。',
       !guess?'下面是晴天的取景。假如换成雨夜，你猜哪台相机会读对最多帧？选一处，看看结果。':
       `你选了 ${guess} · ${stations[guess]}，读对 ${selected} 帧。${selected===best?'这次猜中了。':'比 A 少 '+(best-selected)+' 帧。'}每处各拍 40 帧，整块车牌完全相同才算对。`)+

@@ -1,6 +1,6 @@
 # 下一辆，请进！ · 校园里的车牌识别
 
-如果只能装一台摄像头，应该选哪里？沿苏州大学未来校区的模拟车道，观察同一辆车如何被不同位置的相机看见。可以先看公开实验，再进三维场景自己摆机位。
+如果只能装一台摄像头，应该选哪里？沿苏州大学未来校区的模拟车道，观察同一辆车如何被不同位置的相机看见。看完 24 秒的 1080p 片头可以进校园自己摆机位，也可以从顶部的「研究发现」选一个案例，再去「门岗决策」试试放行规则。
 
 [看校园片头](https://mufu520.github.io/LicensePlateRecognition/) · [先猜一个位置](https://mufu520.github.io/LicensePlateRecognition/#guide) · [逐帧追查误读](https://mufu520.github.io/LicensePlateRecognition/#findings) · [体验门岗值班](https://mufu520.github.io/LicensePlateRecognition/#decision)
 

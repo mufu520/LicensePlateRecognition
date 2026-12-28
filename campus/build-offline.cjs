@@ -9,6 +9,9 @@ const root = shared?__dirname:path.join(__dirname, 'campus');
 const repo = path.dirname(root);
 const destination = path.join(repo, '下一辆请进-未来校区.html');
 function diskPath(p){
+  // The editable package has the full delivery master. The public repository
+  // carries the streaming encode and the older, lower-bitrate intro.mp4.
+  if(shared&&p==='media/intro.mp4')return path.join(root,'media/web-intro.mp4')
   if(shared&&(/^vision\/(vendor|licenses)\//.test(p)||p==='vision/models/plate-ocr.onnx'))return path.join(repo,p.slice(7))
   return path.join(root,p)
 }

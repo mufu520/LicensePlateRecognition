@@ -111,8 +111,7 @@ body.onResearch #app.withPage{display:block;height:auto;min-height:calc(100dvh -
 #replayFilm svg{color:var(--yellow)}
 body.watching{overflow:hidden}
 #opening{position:fixed;inset:0;z-index:100;background:#070e14;display:grid;place-items:center;overflow:hidden;isolation:isolate}
-#ambientFilm{position:absolute;width:128%;height:128%;object-fit:cover;filter:blur(42px) saturate(.84);opacity:.38;pointer-events:none}
-#cinema{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,177.77777dvh);aspect-ratio:16/9;transform-origin:center;cursor:pointer}
+#cinema{position:relative;isolation:isolate;overflow:hidden;width:min(100%,calc(100dvh * 16 / 9));aspect-ratio:16/9;transform-origin:center;cursor:pointer}
 #introVideo,#arrival{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #arrival{pointer-events:none}
 .openingTools{position:absolute;inset:0;pointer-events:none;color:white;display:grid;place-items:center;background:linear-gradient(#050e1966 0,transparent 14%,transparent 86%,#050d19a6)}
@@ -131,7 +130,7 @@ body.watching{overflow:hidden}
 #introSeek::-webkit-slider-thumb{appearance:none;width:11px;height:11px;border-radius:50%;background:var(--yellow)}
 #introSeek::-moz-range-thumb{width:11px;height:11px;border:0;border-radius:50%;background:var(--yellow)}
 #opening.leaving{background:transparent;transition:background .72s}
-#opening.leaving :is(.openingTools,#ambientFilm){opacity:0;transition:opacity .23s}
+#opening.leaving .openingTools{opacity:0;transition:opacity .23s}
 #opening.leaving #cinema{opacity:0;transition:opacity .25s .81s}
 @media(min-aspect-ratio:3/2) and (max-aspect-ratio:16/9){
  .openingTop{top:calc(50dvh - 28.125vw + clamp(16px,3dvh,34px))}

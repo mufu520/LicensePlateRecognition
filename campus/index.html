@@ -172,18 +172,9 @@
     </section>
   </main>
   <main id="journey" hidden>
-    <div class="jTop">
-      <div class="jWide jRow">
-        <a class="jBrand" href="#guide" data-trip="guide"><img src="./car.svg" alt="">下一辆，请进！</a>
-        <div class="jMenu" role="navigation" aria-label="轻量实验">
-          <a href="#guide" data-trip="guide">选址挑战</a><a href="#findings" data-trip="findings">研究发现</a><a href="#decision" data-trip="decision">门岗决策</a>
-        </div>
-        <button type="button" class="jScene" data-live="home">三维校园 <span aria-hidden="true">↗</span></button>
-      </div>
-      <div id="jStatus" hidden><div class="jWide jRow">
-        <span id="jProgressText" role="status"></span><progress id="jProgress" max="1" value="0"></progress>
-        <button id="jLoadAction"></button></div></div>
-    </div>
+    <div id="jStatus" hidden><div class="jWide jRow">
+      <span id="jProgressText" role="status"></span><progress id="jProgress" max="1" value="0"></progress>
+      <button id="jLoadAction"></button></div></div>
     <div class="jWide">
       <div id="jContent"></div>
       <section id="originStory" class="jOrigin" hidden>
@@ -222,14 +213,13 @@
     <noscript><p>请开启 JavaScript 以进行交互。北岸弯道的雨夜模拟中，入弯前、转弯处、出弯后分别读对 31、0、24 帧，各采样 40 帧。</p><a href="https://mufu520.github.io/liuyu-ai/">返回主页</a></noscript>
   </div>
   <section id="opening" hidden aria-label="《下一辆，请进！》校园片头">
-    <canvas id="ambientFilm" width="40" height="23" aria-hidden="true"></canvas>
     <div id="cinema">
       <video id="introVideo" muted playsinline preload="none" aria-label="苏州大学未来校区。校园双塔、镜池、林荫路和东门。换成一台摄像头呢？"></video>
-      <canvas id="arrival" width="1280" height="720" aria-hidden="true"></canvas>
+      <canvas id="arrival" width="1920" height="1080" aria-hidden="true"></canvas>
     </div>
     <div class="openingTools">
       <div class="openingTop"><span class="openingBrand"><img src="./car.svg" alt="">下一辆，请进！</span><button type="button" id="filmGuide" data-trip="guide">选址挑战</button><button type="button" id="skipFilm">跳过片头<svg><use href="#ar"/></svg></button></div>
-      <span id="filmPending" role="status">片头缓冲中，也可以直接开始选址挑战</span>
+      <span id="filmPending" role="status">正在缓冲高清片头，可跳过进入校园</span>
       <button type="button" id="beginFilm" hidden><svg><use href="#triangle"/></svg>播放片头</button>
       <div class="openingTrack">
         <button id="toggleFilm" aria-label="暂停片头"><svg><use href="#pause"/></svg></button>

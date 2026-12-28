@@ -84,18 +84,18 @@ export async function createScene(bird,film,progress){
     vehicle.object.position.set(x,y,.098)
     vehicle.object.rotation.z=Math.atan2(wheelY-y,u-x)
     vehicle.setDistance(dist)
-    adjustSize()
+    adjustSize(W,H)
     light=null;scene.fog=fog;fog.density=0
     render.setViewport(0,0,W,H);render.setScissor(0,0,W,H);render.setScissorTest(true)
     render.setClearColor(0,0);render.render(scene,arrivalCam);render.setScissorTest(false)
     c.drawImage(frameCanvas,0,h-H,W,H,0,0,W,H)
   }
-  const adjustSize=()=>{
+  const adjustSize=(minWidth=1280,minHeight=720)=>{
     const ratio=Math.min(devicePixelRatio,1.7,1990/Math.max(1,bird.clientWidth))
     let W=Math.round(bird.clientWidth*ratio),H=Math.round(bird.clientHeight*ratio)
     if(W<5||H<5){W=1280;H=720}
     if(bird.width!==W||bird.height!==H){bird.width=W;bird.height=H}
-    const width=Math.max(1280,W),height=Math.max(720,H)
+    const width=Math.max(minWidth,W),height=Math.max(minHeight,H)
     if(width!==w||height!==h){w=width;h=height;render.setSize(w,h,false)}
   }
   function capture(ctx,cam,weather,aerial=false){

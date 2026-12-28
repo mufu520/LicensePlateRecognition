@@ -10,7 +10,7 @@ import {makeStudy} from './study.js'
 import {remaining} from './policy.js'
 import {twoFingers} from './gestures.js'
 
-export async function startCampus(intro,progress,openGate){
+export async function startCampus(intro,progress,openGate,markPage){
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const html=(q,t)=>{$(q).innerHTML=t}, show=(q,x)=>{$(q).hidden=!x}, set=(q,t)=>{$(q).textContent=t}
 const ico=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
@@ -36,6 +36,9 @@ const researchView=view=>Object.hasOwn(leads,view)
 let lastScene='home',readingHistory=false,firstView=true,scenePosition=null
 const routeFromURL=()=>Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'home'
 function routeLabel(view){
+  // A deep link can stay on a case while the scene finishes in the background.
+  if(app.hidden){firstView=false;return}
+  markPage(view)
   document.title='下一辆，请进！ · '+(view==='home'?'苏州大学未来校区':names[view])
   if(!readingHistory){
     const same=location.hash==='#'+view||(!location.hash&&view==='home')
@@ -342,24 +345,20 @@ function go(view,auto=false,fromStart=false,group=null,resetCase=false){
   if(!reading&&!resumeTour&&trip.active())trip.exit()
   if(!reading||view==='study')pan.clearFrame()
   if(view==='tour'&&!p.road&&!resumeTour){remember({...conditions(),...setup('northbound',86)});fromStart=true}
-  page=view;app.dataset.view=view;$('#forecast').hidden=true;$('#weatherBtn').setAttribute('aria-expanded',false)
+  page=view;app.dataset.view=view
   routeLabel(view)
-  document.body.classList.toggle('onResearch',reading)
   app.classList.toggle('withPage',reading)
   show('#stage',!reading);show('#research',reading)
-  show('#returnScene',reading);show('#weatherBtn',!reading)
   $('#pageTools').replaceChildren();$('#pageBody').replaceChildren()
   const lab=view==='lab',home=view==='home',feed=view==='feed',tour=view==='tour'
   for(const q of ['#side','#track'])show(q,lab||feed)
   for(const q of ['#feedBar','#toLab','#readout'])show(q,feed)
   for(const q of ['#rig','#labSettings','#routeBar'])show(q,lab)
   show('#zone',home);show('#tour',tour)
-  for(const btn of all('header nav [data-route]'))btn.setAttribute('aria-current',btn.dataset.route===(feed?'lab':view)?'page':'false')
   if(lab){$('.previewSlot').append($('#film'));rigControls()}else $('#stage').append($('#film'))
   if(reading){
     $('#research').className=view
     set('#pageHeading',names[view]);set('#pageLead',leads[view])
-    set('#returnScene span','返回'+names[lastScene])
     if(view==='study')study(p,resetCase)
     else pan.open(view)
     scrollTo(0,0)
@@ -370,6 +369,7 @@ function go(view,auto=false,fromStart=false,group=null,resetCase=false){
   if(lab&&!resumeScene)sim.reset(p)
   if(auto)n=0
   hydrate()
+  if(app.hidden)return
   if(!home)$('#side').scrollTop=resumeScene?scenePosition.side:0
   scrollTo(0,resumeScene?scenePosition.scroll:0)
   if(tour){
@@ -406,8 +406,7 @@ function navigate(view,resetCase=false){
   }
   go(view,false,page==='home'&&view==='tour',null,resetCase)
 }
-for(const b of all('[data-route]'))b.onclick=()=>navigate(b.dataset.route,b.id==='bendTest')
-$('#returnScene').onclick=()=>navigate(lastScene)
+for(const b of all('#app [data-route]'))b.onclick=()=>navigate(b.dataset.route)
 for(const b of all('[data-map]'))b.onclick=()=>pop('map')
 for(const b of all('[data-sector]'))b.onclick=()=>{
   const west=b.dataset.sector==='west'
@@ -451,10 +450,6 @@ for(const q of ['#forecast','#weatherLab']){
 for(const btn of all('[data-weather]'))btn.onclick=()=>change({weather:btn.dataset.weather})
 $('#weatherBtn').onclick=()=>{$('#forecast').hidden=!$('#forecast').hidden;$('#weatherBtn').setAttribute('aria-expanded',!$('#forecast').hidden)}
 document.addEventListener('click',e=>{if(!e.target.closest('#weatherBtn')){$('#forecast').hidden=true;$('#weatherBtn').setAttribute('aria-expanded',false)}})
-$('#full').onclick=async()=>{
-  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
-  catch{toast('浏览器当前不允许全屏')}
-}
 for(const q of ['#rigPresets','#camSwitch']){
   html(q,rigs.map((r,i)=>'<button data-id="'+i+'" title="'+r.name+'">'+(q==='#rigPresets'?['正面','侧面','高位'][i]:camNo(i)+' '+['正面','侧面','高位'][i])+'</button>').join(''))
 }
@@ -568,7 +563,7 @@ twoFingers($('#campus'),e=>(page==='home'||page==='lab')&&(e.target===bird||e.ta
   if(gesture?.mode==='place')queued()
   gesture=null
 },({scale,dx,dy})=>{
-  if((page!=='home'&&page!=='lab')||document.body.classList.contains('readingCases'))return
+  if((page!=='home'&&page!=='lab')||app.hidden)return
   if(dx||dy)sim.pan(dx,dy)
   sim.zoom(-1000*Math.log(scale))
   drawOverview()
@@ -634,9 +629,9 @@ $('#pins').onclick=e=>{
 }
 bird.addEventListener('wheel',e=>{if(page==='tour')return;e.preventDefault();sim.zoom(e.deltaY);drawOverview()},{passive:false})
 $('#orbitReset').onclick=$('#resetHome').onclick=()=>{sim.reset(p,page==='home'?'wide':'lab');drawOverview()}
-window.addEventListener('resize',()=>{if(page!=='feed'&&!document.body.classList.contains('readingCases'))requestAnimationFrame(()=>{drawOverview();drawCompactFeed(lastRes)})})
+window.addEventListener('resize',()=>{if(page!=='feed'&&!app.hidden)requestAnimationFrame(()=>{drawOverview();drawCompactFeed(lastRes)})})
 document.addEventListener('keydown',e=>{
-  if(document.body.classList.contains('readingCases')||intro.visible()||researchView(page)||$('#drawer').open||e.target.matches('textarea,input,select,button,a'))return
+  if(app.hidden||intro.visible()||researchView(page)||$('#drawer').open||e.target.matches('textarea,input,select,button,a'))return
   if(e.key==='Escape'&&page!=='home')go('home')
   if(page==='tour'){if(e.code==='Space'){e.preventDefault();trip.toggle()}return}
   if(page!=='home'){
@@ -656,6 +651,7 @@ intro.bind((target,t)=>sim.arrival(target,t,p.plate),()=>{if(page==='home')rende
 await waitFrame()
 return {
   current:()=>page,
+  navigate,
   pause(){
     stop();revision++
     if(page==='tour')trip.pause()
