@@ -1,23 +1,25 @@
-// Optional offline demo. From the repository root, run node campus/build-offline.cjs.
-// The Pages entry and the editable source files stay untouched.
+// Run node build-offline.cjs from Windows or another machine with esbuild.
+// All transformations are in memory. The editable campus directory is read-only.
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const {deflateSync} = require('node:zlib');
-const root = __dirname;
+const shared=fs.existsSync(path.join(__dirname,'world','compact.bin'));
+const root = shared?__dirname:path.join(__dirname, 'campus');
 const repo = path.dirname(root);
 const destination = path.join(repo, '下一辆请进-未来校区.html');
-const diskPath = p => {
-  if (p === 'index.html') return path.join(repo,p);
-  if (p.startsWith('vision/vendor/') || p.startsWith('vision/licenses/') ||
-      p === 'vision/models/plate-ocr.onnx') return path.join(repo,p.slice('vision/'.length));
-  return path.join(root,p);
-};
-const read = p => fs.readFileSync(diskPath(p),'utf8');
-const esbuild = require('esbuild');
+function diskPath(p){
+  if(shared&&(/^vision\/(vendor|licenses)\//.test(p)||p==='vision/models/plate-ocr.onnx'))return path.join(repo,p.slice(7))
+  return path.join(root,p)
+}
+const read = p => fs.readFileSync(diskPath(p),'utf8').replace(/\r\n/g,'\n');
+const esbuild = require(require.resolve('esbuild', {
+  paths:[__dirname, repo, path.join(repo,'工作记录','工具')]
+}));
 
 const files = [
-  'media/intro.mp4', 'world/detailed.bin', 'world/runtime.zip',
+  'media/intro.mp4','media/poster.webp', 'world/compact.bin', 'world/runtime.zip',
+  ...fs.readdirSync(path.join(root,'frames')).filter(f=>/\.(webp|mp4|png)$/.test(f)).map(f=>'frames/'+f),
   'vision/models/glyphs.f32', 'vision/models/training.json',
   'vision/models/plate-ocr.onnx',
   'vision/vendor/ort-wasm-simd.wasm', 'vision/vendor/ort-wasm.wasm'
@@ -82,22 +84,23 @@ const assetsPlugin = {
     build.onLoad({filter:/.*/,namespace:'embedded'}, () => ({contents:runtime,resolveDir:root}));
     build.onLoad({filter:/[\\/]world[\\/]index\.js$/}, () => {
       let contents = read('world/index.js');
-      for (const file of ['detailed.bin','runtime.zip']) {
+      for (const file of ['compact.bin','runtime.zip','runtime-mobile.zip','runtime-web.zip']) {
         contents = change(contents, "new URL('./" + file + "', import.meta.url)", "'world/" + file + "'");
       }
-      contents = change(contents, /async function readBinary\(url\)\s*\{[\s\S]*?\n\}/,
+      contents = change(contents, /async function readBinary\(url, progress\)\s*\{[\s\S]*?\n\}/,
         'async function readBinary(name) { return offlineBytes(name); }');
       return {contents:"import {bytes as offlineBytes} from 'offline-assets';\n" + contents};
     });
     build.onLoad({filter:/[\\/]vision[\\/]index\.js$/}, () => {
       let contents = read('vision/index.js');
+      if(shared)contents=contents.replace(/^const shared = .*;\r?$/m,'').replace(/\bshared\('/g,"url('");
       contents = change(contents, /const url\s*=\s*path\s*=>\s*new URL\(path,\s*import\.meta\.url\)\.href;/,
         "import {bytes as offlineBytes, wasmPaths} from 'offline-assets';");
       contents = change(contents, /await fetch\(url\(path\)\)/, "new Response(offlineBytes('vision/' + path))");
       contents = change(contents, /if\s*\(!globalThis\.ort\)\s*await new Promise\([\s\S]*?\n\s*\}\);/,
         "if (!globalThis.ort) throw Error('无法加载本地 ONNX Runtime');");
-      contents = change(contents, "shared('vendor/')", "wasmPaths");
-      contents = change(contents, "shared('models/plate-ocr.onnx')", "offlineBytes('vision/models/plate-ocr.onnx')");
+      contents = change(contents, "url('vendor/')", "wasmPaths");
+      contents = change(contents, "url('models/plate-ocr.onnx')", "offlineBytes('vision/models/plate-ocr.onnx')");
       return {contents};
     });
   }
@@ -108,7 +111,7 @@ function safeScript(text) {
 }
 async function buildStandalone() {
   const result = await esbuild.build({
-    absWorkingDir:root, entryPoints:['app.js'], bundle:true, platform:'browser',
+    absWorkingDir:root, entryPoints:['entry.js'], bundle:true, platform:'browser',
     alias:{three:'./world/three.module.js'}, format:'esm', target:'es2022',
     charset:'utf8', minify:true, legalComments:'inline', write:false, plugins:[assetsPlugin]
   });
@@ -127,11 +130,12 @@ async function buildStandalone() {
     '});\n</script>'
   ].join('\n');
   const icon = 'data:image/svg+xml;base64,' + Buffer.from(read('car.svg')).toString('base64');
-  let html = read('index.html').replaceAll('./campus/', './');
+  let html = read('index.html');
   html = change(html, /(?:\.\/)?car\.svg/g, icon);
   html = change(html, /<link rel="stylesheet" href="\.\/site\.css"\s*\/?>/, '<style>\n'+read('site.css')+'\n</style>');
   html = change(html, /<link rel="stylesheet" href="\.\/network\.css"\s*\/?>/, '<style>\n'+read('network.css')+'\n</style>');
   html = change(html, /<link rel="stylesheet" href="\.\/pages\.css"\s*\/?>/, '<style>\n'+read('pages.css')+'\n</style>');
+  html = change(html, /<link rel="stylesheet" href="\.\/journey\.css"\s*\/?>/, '<style>\n'+read('journey.css')+'\n</style>');
   html = change(html, /<script type="importmap">[\s\S]*?<\/script>/,'');
   html = change(html, /<script type="module">[\s\S]*?<\/script>/,boot);
   fs.writeFileSync(destination,html,'utf8');

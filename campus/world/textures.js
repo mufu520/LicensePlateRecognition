@@ -11,6 +11,7 @@ export async function textureSet(data,small=false){
  const maps={}
  let skies=[]
  async function image(name){
+   if(!input[name])name=name.replace(/\.(jpg|png)$/,'.webp')
    const b=input[name]
    if(!b)throw Error('缺少材质 '+name)
    const p=URL.createObjectURL(new Blob([b],{type:/png$/.test(name)?'image/png':/webp$/.test(name)?'image/webp':'image/jpeg'}))

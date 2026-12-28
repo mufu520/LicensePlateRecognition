@@ -6,8 +6,10 @@ import {trafficClearance} from './roads-fit.js';
 // The original Blender export is already in metres. Keep the campus origin,
 // elevation and northing intact, including the 8.6 cm eastern driveway.
 const assets = {
-  model: new URL('./detailed.bin', import.meta.url),
-  textures: new URL('./runtime.zip', import.meta.url)
+  model: new URL('./compact.bin', import.meta.url),
+  textures: new URL('./runtime.zip', import.meta.url),
+  standard: new URL('./runtime-web.zip', import.meta.url),
+  mobile: new URL('./runtime-mobile.zip', import.meta.url)
 };
 const lighting = {
   day:   { period: 0, sun: [ .87, -.414, .758], sky: 0xe2efff, fill: 0x948676, hemi: 1.75, key: 0xfff3d8, power: 2.15 },
@@ -15,10 +17,30 @@ const lighting = {
   night: { period: 2, sun: [-.831, .542, .322], sky: 0x9ab2e4, fill: 0x566383, hemi: .67, key: 0xffcf96, power: .34 }
 };
 
-async function readBinary(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('校园资源加载失败 ' + response.status + ' · ' + url.pathname);
-  return new Uint8Array(await response.arrayBuffer());
+async function readBinary(url, progress) {
+  const controller = new AbortController();
+  let timeout;
+  const watchdog=()=>{clearTimeout(timeout);timeout=setTimeout(()=>controller.abort(),45000)};
+  try {
+    watchdog();
+    const response = await fetch(url, {signal:controller.signal});
+    if (!response.ok) throw new Error('校园资源加载失败 ' + response.status + ' · ' + url.pathname);
+    if (!response.body?.getReader) return new Uint8Array(await response.arrayBuffer());
+    const reader = response.body.getReader(), chunks=[];
+    let total=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      chunks.push(value);total+=value.length;watchdog();progress(total);
+    }
+    const data = new Uint8Array(total);
+    let offset=0;
+    for(const part of chunks){data.set(part,offset);offset+=part.length}
+    return data;
+  } catch(e) {
+    if (controller.signal.aborted) throw Error('校园资源传输中断，请稍后重试。');
+    throw e;
+  } finally { clearTimeout(timeout) }
 }
 
 /**
@@ -45,10 +67,16 @@ export async function loadWorld(THREE, renderer, scene, onProgress = () => {}) {
     });
   }
   onProgress(.04);
-  let completed = 0;
-  const [data, assetsZip] = await Promise.all([assets.model, assets.textures].map(async url => {
-    const bytes = await readBinary(url);
-    onProgress(++completed * .18);
+  const profile=typeof assets.model==='string'||new URLSearchParams(location.search).get('quality')==='full'?'textures':small?'mobile':'standard'
+  const totals=[817542,{textures:9071784,standard:5673069,mobile:1543417}[profile]],received=[0,0]
+  const [data, assetsZip] = await Promise.all([assets.model, assets[profile]].map(async (url,i) => {
+    const update=n=>{
+      received[i]=n
+      const current=received[0]+received[1],size=totals[0]+totals[1]
+      onProgress(.04+.47*Math.min(1,current/size),current,size)
+    }
+    const bytes = await readBinary(url,update);
+    update(bytes.length);
     return bytes;
   }));
   const { maps, skies } = await textureSet(assetsZip, small);

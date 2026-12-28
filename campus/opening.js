@@ -3,7 +3,7 @@ const format=x=>'00:'+String(Math.floor(Math.max(0,x))).padStart(2,'0')
 
 function filmSource(){
   const asset=document.getElementById('asset:media/intro.mp4')
-  if(!asset)return new URL('./media/intro.mp4',import.meta.url).href
+  if(!asset)return new URL('./media/web-intro.mp4',import.meta.url).href
   // The single-file build keeps the MP4 separate from the script parser.
   const pieces=[],s=asset.textContent
   for(let i=0;i<s.length;i+=262144){
@@ -49,7 +49,7 @@ function foreground(video){
     overlay.restore()
   }
 }
-export function opening({notify}){
+export function opening({notify,onStop}){
   const shell=$('#opening'),screen=$('#cinema'),video=$('#introVideo'),car=$('#arrival'),seek=$('#introSeek')
   const play=$('#toggleFilm'),begin=$('#beginFilm'),skip=$('#skipFilm')
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
@@ -100,6 +100,7 @@ export function opening({notify}){
     if(!video.paused)anim=requestAnimationFrame(repaint)
   }
   function stop(){
+    if(!visible())return
     ++epoch
     cancelAnimationFrame(anim);cancelAnimationFrame(animationEnd)
     doneAt=0
@@ -110,6 +111,7 @@ export function opening({notify}){
     header.inert=false;app.inert=false
     if(manual&&replay.offsetWidth)replay.focus({preventScroll:true})
     after?.()
+    onStop?.()
   }
   function transition(){
     if(!visible()||doneAt)return
@@ -157,6 +159,7 @@ export function opening({notify}){
     manual=user
     ++epoch
     shell.hidden=false;doneAt=0;lastCar=-1
+    shell.classList.add('awaiting')
     header.inert=true;app.inert=true;document.body.classList.add('watching')
     car.getContext('2d').clearRect(0,0,car.width,car.height)
     video.muted=true
@@ -172,9 +175,11 @@ export function opening({notify}){
   video.addEventListener('playing',()=>{
     if(!visible()){video.pause();return}
     begin.hidden=true
+    shell.classList.remove('awaiting')
     cancelAnimationFrame(anim);repaint()
   })
-  video.addEventListener('loadeddata',()=>{if(visible()){sync();ambientFrame()}})
+  video.addEventListener('loadeddata',()=>{if(visible()){shell.classList.remove('awaiting');sync();ambientFrame()}})
+  video.addEventListener('waiting',()=>{if(visible()&&!video.seeking)shell.classList.add('awaiting')})
   video.addEventListener('pause',()=>{
     if(!visible()||video.ended)return
     cancelAnimationFrame(anim);sync();draw(video.currentTime)
@@ -215,5 +220,5 @@ export function opening({notify}){
   window.addEventListener('resize',()=>{if(visible()){if(doneAt)stop();else fitFilm()}})
   // Explicit links to a section go straight to that page.
   if(!location.hash&&!reduce.matches)launch()
-  return {visible,stop,bind:(renderer,onDone)=>{rendered=renderer;after=onDone}}
+  return {visible,stop,launch,bind:(renderer,onDone)=>{rendered=renderer;after=onDone}}
 }

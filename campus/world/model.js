@@ -1,9 +1,11 @@
 import * as T from 'three'
 import {unzlibSync} from './decompress.js'
+import {packedHeader,transformWorld} from './packing.js'
 import {materialFlags,makePoolOfLight} from './textures.js'
 const V=(...a)=>new T.Vector3(...a)
 export function decode(bin,material,white){
- const data=unzlibSync(bin)
+ const packed=packedHeader.every((v,i)=>v===bin[i])
+ const data=packed?transformWorld(unzlibSync(bin.subarray(4)),true):unzlibSync(bin)
  const view=new DataView(data.buffer,data.byteOffset,data.byteLength)
  let off=4+view.getUint32(0,true)
  const meta=JSON.parse(new TextDecoder().decode(data.subarray(4,off)))

@@ -7,8 +7,10 @@ import {overlay} from './mounts.js'
 import {atlas} from './atlas.js'
 import {makeTour,storeCams} from './tour.js'
 import {makeStudy} from './study.js'
-import {opening} from './opening.js'
+import {remaining} from './policy.js'
+import {twoFingers} from './gestures.js'
 
+export async function startCampus(intro,progress,openGate){
 const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
 const html=(q,t)=>{$(q).innerHTML=t}, show=(q,x)=>{$(q).hidden=!x}, set=(q,t)=>{$(q).textContent=t}
 const ico=name=>'<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
@@ -20,16 +22,16 @@ const camNo=id=>'0'+(id+1)
 const waitFrame=()=>new Promise(r=>requestAnimationFrame(r))
 let noteTimer
 function toast(t){clearTimeout(noteTimer);set('#notice',t);show('#notice',true);noteTimer=setTimeout(()=>show('#notice',false),3700)}
-const intro=opening({notify:toast})
-const sim=await createScene(bird,film,x=>{$('#loading progress').value=x})
+const sim=await createScene(bird,film,progress)
 const book=storeCams()
 let p={...setup('northbound',86),plate:'苏E7K26L',speed:10,width:1280,weather:'day',model:'campus'}
 let placements=[0,1,2].map(i=>variant(p,i)),sector='east',spot=1
 const conditions=()=>({plate:p.plate,speed:p.speed,width:p.width,weather:p.weather,model:p.model})
 const previewN=(v)=>Math.round((v.road?12.5:7.67)*18/v.speed)
 let page='home',n=14,playing=false,serial=0,tick,paintTick,revision=0,rows=[],lastRes=null
+let gateBusy=false,sourceCase=null
 const names={home:'校园全景',tour:'跟车巡游',lab:'部署实验室',feed:'车牌识别',study:'选址对比',model:'模型研究',notes:'我的研究'}
-const leads={study:'同一辆车，三处机位，两种天气',model:'同一张车牌，两种识别方法',notes:'在这里回看实验，写下自己的判断'}
+const leads={study:'同一辆车，三处机位，两种天气',model:'同一张车牌，两种识别方法',notes:'仅保存在这台设备的当前浏览器'}
 const researchView=view=>Object.hasOwn(leads,view)
 let lastScene='home',readingHistory=false,firstView=true,scenePosition=null
 const routeFromURL=()=>Object.hasOwn(names,location.hash.slice(1))?location.hash.slice(1):'home'
@@ -58,7 +60,7 @@ function isGood(row){return row?.status==='ok'}
 function stats(data=rows){
   const count=data.filter(Boolean).length,hits=data.filter(isGood).length
   const k=data.findIndex((v,i)=>i>1&&isGood(v)&&isGood(data[i-1])&&isGood(data[i-2]))
-  return {count,hits,k,lead:k<0?'尚未达成':(frameT(p)-k/5).toFixed(2)+' 秒'}
+  return {count,hits,k,lead:k<0?'尚未达成':remaining(frameT(p),k)+' 秒'}
 }
 function controls(){
   const max=steps(p)
@@ -79,10 +81,32 @@ function controls(){
   $('#play').setAttribute('aria-label',playing?'暂停':n===max?'重播':'播放')
 }
 const readings={ok:['读对','#68e6b0'],miss:['读错','#ffbc51'],none:['未读出','#f27271']}
+function drawCompactFeed(r){
+  if(page!=='lab'||!$('#miniFeed').offsetWidth)return
+  const canvas=$('#miniFilm'),ctx=canvas.getContext('2d')
+  ctx.drawImage(film,0,0,canvas.width,canvas.height)
+  const color=r?readings[r.status][1]:'#bfccd4'
+  if(r?.box){
+    const [x,y,w,h]=r.box,scale=canvas.width/film.width
+    ctx.strokeStyle=color;ctx.lineWidth=2
+    ctx.strokeRect((x-4)*scale,(y-4)*scale,(w+8)*scale,(h+8)*scale)
+  }
+  set('#miniRead',r?readings[r.status][0]+(r.text?' '+toPlate(r.text):''):'正在读图…')
+  $('#miniRead').style.color=color
+}
 function result(r){
   lastRes=r
+  const linked=sourceCase?.key===settingsKey()&&page==='feed'
+  show('#publicFrame',linked)
+  if(linked){
+    const expected=sourceCase.expected[n]||''
+    const msg=!r?'正在本机复算…':expected===(r.text||'')?'本机读数一致。':'本机读数不同，设备渲染和材质精度可能改变识别。'
+    set('#publicFrame span','第 '+(n+1)+' 帧 · 回放记录为'+(expected?toPlate(expected):'未读出')+'。'+msg)
+    $('#publicFrame button').dataset.trip=sourceCase.from
+  }
   set('#boxWidth',r?.box?Math.round(r.box[2])+' px':'—')
   if(page==='lab'){
+    drawCompactFeed(r)
     set('#labResult',r?readings[r.status][0]+(r.text?'  '+toPlate(r.text):'')+(r.box?' · '+Math.round(r.box[2])+' px':''):'识别中')
     $('#labResult').style.color=r?readings[r.status][1]:'#d4e0e9'
   }
@@ -134,6 +158,7 @@ function queued(){
   paintTick=requestAnimationFrame(()=>{paintTick=null;renderFrame()})
 }
 function stop(){
+  if(gateBusy){gateBusy=false;set('#gateMeasure','用这个机位测放行 ↗');set('#feedback','已暂停双模型计算，原有单帧记录仍可查看。')}
   playing=false;serial++;clearTimeout(tick)
   if(paintTick){cancelAnimationFrame(paintTick);paintTick=null}
   controls()
@@ -159,6 +184,41 @@ function play(scan=false){
 }
 function seek(to){
   stop();n=Math.min(steps(p),Math.max(0,to));queued()
+}
+async function gateRun(){
+  if(gateBusy){stop();return}
+  stop()
+  const token=serial,config={...p},run={p:config,t:frameT(config),name:viewName(config),m:[],o:[]}
+  gateBusy=true;playing=true;controls()
+  set('#gateMeasure','取消计算 · 准备中')
+  set('#feedback','正在准备两个模型。首次使用原站 OCR 需要加载推理文件，可以随时取消。')
+  try{
+    await Promise.all([prepare('campus'),prepare('original')])
+    const other=config.model==='original'?'campus':'original'
+    for(let j=0;j<=steps(config);j++){
+      if(token!==serial)return
+      n=j
+      await renderFrame()
+      if(token!==serial)return
+      const second=await recognize(film,{model:other})
+      if(token!==serial)return
+      run.m.push((config.model==='campus'?rows[j]:second).text||'')
+      run.o.push((config.model==='original'?rows[j]:second).text||'')
+      set('#gateMeasure','取消计算 · '+(j+1)+' / '+rows.length)
+      set('#feedback','正在对同一帧运行 MLP 和 OCR。推理后可比较四条放行规则。')
+      await waitFrame()
+    }
+    if(token!==serial)return
+    stop()
+    set('#feedback','双模型计算完成。打开「门岗决策」可以查看这次机位的结果。')
+    openGate(run)
+  }catch(err){
+    if(token!==serial)return
+    stop()
+    set('#feedback','暂时无法完成双模型计算。请检查网络，或进入门岗决策查看公开样本。')
+    toast('这次计算未完成。原有实验不会丢失。')
+    console.warn(err)
+  }
 }
 function hydrate(){
   getRows()
@@ -294,7 +354,7 @@ function go(view,auto=false,fromStart=false,group=null,resetCase=false){
   for(const q of ['#feedBar','#toLab','#readout'])show(q,feed)
   for(const q of ['#rig','#labSettings','#routeBar'])show(q,lab)
   show('#zone',home);show('#tour',tour)
-  for(const btn of all('nav button'))btn.setAttribute('aria-current',btn.dataset.route===(feed?'lab':view)?'page':'false')
+  for(const btn of all('header nav [data-route]'))btn.setAttribute('aria-current',btn.dataset.route===(feed?'lab':view)?'page':'false')
   if(lab){$('.previewSlot').append($('#film'));rigControls()}else $('#stage').append($('#film'))
   if(reading){
     $('#research').className=view
@@ -348,16 +408,6 @@ function navigate(view,resetCase=false){
 }
 for(const b of all('[data-route]'))b.onclick=()=>navigate(b.dataset.route,b.id==='bendTest')
 $('#returnScene').onclick=()=>navigate(lastScene)
-function fromHistory(){
-  const view=routeFromURL()
-  if(page===view)return
-  if(intro.visible())intro.stop()
-  if($('#drawer').open)$('#drawer').close()
-  readingHistory=true
-  try{navigate(view)}finally{readingHistory=false}
-}
-window.addEventListener('popstate',fromHistory)
-window.addEventListener('hashchange',fromHistory)
 for(const b of all('[data-map]'))b.onclick=()=>pop('map')
 for(const b of all('[data-sector]'))b.onclick=()=>{
   const west=b.dataset.sector==='west'
@@ -373,8 +423,10 @@ $('#drive').onclick=()=>go('tour',false,true)
 $('#leave').onclick=()=>go('home')
 $('#toLab').onclick=()=>go('lab')
 $('#film').onclick=()=>{if(page==='tour')trip.experiment();else if(page!=='feed')go('feed')}
+$('#miniFeed').onclick=()=>go('feed')
 $('#play').onclick=()=>playing?stop():play()
 $('#analyze').onclick=()=>play(true)
+$('#gateMeasure').onclick=gateRun
 $('#stepL').onclick=()=>seek(n-1);$('#stepR').onclick=()=>seek(n+1)
 $('#scrub').oninput=e=>seek(+e.target.value)
 $('#speed').onchange=e=>change({speed:+e.target.value})
@@ -510,6 +562,17 @@ function drawOverview(){
   pins.innerHTML=code
 }
 let gesture=null
+const touchScreen=!!navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches
+if(touchScreen)$('#orient span').textContent='单指旋转 · 双指缩放和平移'
+twoFingers($('#campus'),e=>(page==='home'||page==='lab')&&(e.target===bird||e.target.closest('[data-site],[data-pin]')),()=>{
+  if(gesture?.mode==='place')queued()
+  gesture=null
+},({scale,dx,dy})=>{
+  if((page!=='home'&&page!=='lab')||document.body.classList.contains('readingCases'))return
+  if(dx||dy)sim.pan(dx,dy)
+  sim.zoom(-1000*Math.log(scale))
+  drawOverview()
+})
 $('#campus').oncontextmenu=e=>e.preventDefault()
 $('#campus').onpointerdown=e=>{
   if(page==='tour')return
@@ -571,9 +634,9 @@ $('#pins').onclick=e=>{
 }
 bird.addEventListener('wheel',e=>{if(page==='tour')return;e.preventDefault();sim.zoom(e.deltaY);drawOverview()},{passive:false})
 $('#orbitReset').onclick=$('#resetHome').onclick=()=>{sim.reset(p,page==='home'?'wide':'lab');drawOverview()}
-window.addEventListener('resize',()=>{if(page!=='feed')requestAnimationFrame(drawOverview)})
+window.addEventListener('resize',()=>{if(page!=='feed'&&!document.body.classList.contains('readingCases'))requestAnimationFrame(()=>{drawOverview();drawCompactFeed(lastRes)})})
 document.addEventListener('keydown',e=>{
-  if(intro.visible()||researchView(page)||$('#drawer').open||e.target.matches('textarea,input,select,button'))return
+  if(document.body.classList.contains('readingCases')||intro.visible()||researchView(page)||$('#drawer').open||e.target.matches('textarea,input,select,button,a'))return
   if(e.key==='Escape'&&page!=='home')go('home')
   if(page==='tour'){if(e.code==='Space'){e.preventDefault();trip.toggle()}return}
   if(page!=='home'){
@@ -586,7 +649,48 @@ getRows()
 n=previewN(p)
 const initial=routeFromURL()
 if(researchView(initial))sim.camera(p,n)
+readingHistory=true
 go(initial,false,initial==='tour')
+readingHistory=false
 intro.bind((target,t)=>sim.arrival(target,t,p.plate),()=>{if(page==='home')renderFrame()})
 await waitFrame()
-show('#loading',false)
+return {
+  current:()=>page,
+  pause(){
+    stop();revision++
+    if(page==='tour')trip.pause()
+    if(page==='study'&&$('#runStudy')?.textContent.includes('暂停'))$('#runStudy').click()
+    if($('#drawer').open)$('#drawer').close()
+  },
+  open(view,action={},historyNav=false){
+    readingHistory=historyNav
+    try{
+      if(action.sample){
+        remember({...action.sample})
+        sourceCase=action.expected?{from:action.from,expected:action.expected,key:settingsKey()}:null
+        n=action.frame??0
+        go(view)
+      }else if(view==='study'&&Number.isInteger(action.preset)){
+        remember({...p,speed:10,width:1280,plate:action.plate||'苏E7K26L',weather:'day',model:action.model||'campus'})
+        go('study',false,false,null,true)
+        $('#studies [data-case="'+action.preset+'"]')?.click()
+        if(action.climates){
+          for(const [i,id] of ['#wxA','#wxB'].entries()){
+            const value=action.climates[i],field=$(id)
+            if(field&&Object.hasOwn(weatherNames,value)&&field.value!==value){
+              field.value=value
+              field.dispatchEvent(new Event('change'))
+            }
+          }
+        }
+      }else if(page===view){
+        if(view==='notes')pan.open('notes')
+        else if(view==='tour')trip.redraw()
+        else if(!researchView(page))renderFrame()
+        routeLabel(page)
+      }else navigate(view)
+    }finally{readingHistory=false}
+    if(!researchView(page))$('#brand').focus({preventScroll:true})
+  }
+}
+}

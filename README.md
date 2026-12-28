@@ -1,25 +1,26 @@
-# 下一辆，请进！ · 未来校区车牌识别实验
+# 下一辆，请进！ · 校园里的车牌识别
 
-一辆车穿过校园，哪里能看清车牌？在苏州大学未来校区的三维场景里选择一条路，调整摄像头的位置和角度，比较晴天、雨夜与不同机位下的识别结果。
+如果只能装一台摄像头，应该选哪里？沿苏州大学未来校区的模拟车道，观察同一辆车如何被不同位置的相机看见。可以先看公开实验，再进三维场景自己摆机位。
 
-[打开未来校区](https://mufu520.github.io/LicensePlateRecognition/) · [直接进入选址对比](https://mufu520.github.io/LicensePlateRecognition/#study) · [实验操作说明](campus/README.md) · [打开原版实验](https://mufu520.github.io/LicensePlateRecognition/classic.html)
+[看校园片头](https://mufu520.github.io/LicensePlateRecognition/) · [先猜一个位置](https://mufu520.github.io/LicensePlateRecognition/#guide) · [逐帧追查误读](https://mufu520.github.io/LicensePlateRecognition/#findings) · [体验门岗值班](https://mufu520.github.io/LicensePlateRecognition/#decision)
 
-从「弯道实验」开始，先预测入弯前、转弯处和出弯后哪处更容易读牌，再运行六组联测。拖动色带对齐行驶位置，可把同一帧送入两套识别模型。车辆与号码均为模拟数据，结果只描述当前场景。实验记录保存在浏览器本地。
+## 可以复查的三个问题
+
+- **北岸弯道**　[第 20 帧](https://mufu520.github.io/LicensePlateRecognition/#findings?angle=10.7&frame=20) 中，定位框落在自行车筐。对照 [第 26 帧](https://mufu520.github.io/LicensePlateRecognition/#findings?angle=10.7&frame=26)，看看定位框和两种读数发生了什么变化。在 [15.7° 俯角](https://mufu520.github.io/LicensePlateRecognition/#findings?angle=15.7&frame=20) 时，第 20 帧读对了，但整段只读对 8 帧。可以生成同帧对照图。
+- **体育馆外**　[白天](https://mufu520.github.io/LicensePlateRecognition/#weather?plate=1&weather=rain&model=m&pair=day)和[夜晚](https://mufu520.github.io/LicensePlateRecognition/#weather?plate=1&weather=wet&model=m&pair=night)分别切换有雨、无雨。在同一批 8 块虚拟车牌中，转弯后机位白天开雨景多读对 16 帧，夜间却少读对 22 帧。可以换模型检查比较结果。模拟雨景同时改变多个视觉条件。
+- **东门**　[不同车速的剩余时间](https://mufu520.github.io/LicensePlateRecognition/#timing) 按连续读对三帧后的模拟路程计算。真正作决定时不知道真值，在门岗实验中改用首个完整号码、连续三个相同号码、五帧投票或双模型一致来判断。
+
+公开记录共 122 趟模拟、4,628 帧，每帧分别用两种模型识别。页面下方可下载参数和逐帧读数。门岗示例使用有意选取的相似虚拟号码，不能由此推断真实校园识别率。数据仅用于课程讨论。不同设备的渲染、字体和材质精度可能影响本机复算。
+
+## 自己做实验
+
+[选址对比](https://mufu520.github.io/LicensePlateRecognition/#study) 支持三处机位、两种天气的联测。[部署实验室](https://mufu520.github.io/LicensePlateRecognition/#lab) 允许在校内道路上布设立杆或横杆。进入单机监控后，使用「用这个机位测放行」可在当前浏览器重新计算一整趟双模型读数。私人手记与已保存实验保留在本机，可以导出离线展示页。详细步骤见 [使用和实验说明](campus/使用和实验说明.md)。
+
+校园几何来自刘燠提供的自建校区模型，片头以该模型为基础用 AI 制作。校园选址与天气问题由刘燠提出，网页实现、模拟取样和案例整理由 Codex 协助。没有使用真实门岗摄像头或真实通行名单。
 
 ## 运行与修改
 
-GitHub Pages 从 `main` 的仓库根目录加载静态文件。用支持 WebGL 2 和 WebAssembly 的浏览器访问。要在本地预览，请在完整仓库根目录运行 `python -m http.server 8765 --bind 127.0.0.1`，再打开 <http://127.0.0.1:8765/>。网页可直接发布，无需构建。
-
-| 要改的部分 | 文件 |
-| --- | --- |
-| 首页结构、导航和文字 | [index.html](index.html) |
-| 交互、路由和页面样式 | [campus/app.js](campus/app.js)、[site.css](campus/site.css)、[network.css](campus/network.css)、[pages.css](campus/pages.css) |
-| 24 秒片头、播放与转场 | [campus/media/intro.mp4](campus/media/intro.mp4)、[opening.js](campus/opening.js) 和 [scene.js](campus/scene.js) 里的 arrival |
-| 校园场景、车辆和道路 | [campus/world/](campus/world/)、[car/](campus/car/)、[network.js](campus/network.js) |
-| 选址对比、同帧对照与实验记录 | [study.js](campus/study.js)、[compare.js](campus/compare.js)、[panels.js](campus/panels.js)、[report.js](campus/report.js) |
-| 校园识别模型和训练说明 | [campus/vision/](campus/vision/) |
-
-两版共用根目录的 [models/plate-ocr.onnx](models/plate-ocr.onnx) 和 [vendor/](vendor/)。校园几何与贴图由浏览器直接读取 [detailed.bin](campus/world/detailed.bin) 和 [runtime.zip](campus/world/runtime.zip)，请保持文件名及压缩格式。库和模型的许可说明在 [licenses/](licenses/)、[Three.js](campus/world/three-LICENSE.txt) 和 [fflate](campus/world/fflate-LICENSE.txt)。
+已构建的网页可直接发布到 GitHub Pages。修改校园源码与更新入口的步骤见 [校园开发说明](campus/README.md)。
 
 ## 原版实验
 

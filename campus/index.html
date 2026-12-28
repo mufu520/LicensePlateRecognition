@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c151c">
+  <meta name="description" content="如果只能装一台摄像头，该选哪儿？在苏州大学未来校区的三维模拟中，比较天气、机位、车速和门岗放行规则。">
+  <meta property="og:title" content="下一辆，请进！ · 校园车牌识别实验">
+  <meta property="og:description" content="同一辆车，三处机位。先猜一猜，再看 AI 为什么会把自行车当成车牌。">
+  <meta property="og:image" content="https://mufu520.github.io/LicensePlateRecognition/campus/frames/Aday.webp">
+  <title>下一辆，请进！ · 苏州大学未来校区</title>
+  <link rel="icon" href="./car.svg">
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./network.css">
+  <link rel="stylesheet" href="./pages.css">
+  <link rel="stylesheet" href="./journey.css">
+  <script type="importmap">{"imports":{"three":"./world/three.module.js"}}</script>
+</head>
+<body>
+  <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="cam" viewBox="0 0 24 24"><path d="M3 5h18l-3 8H6L3 5ZM8 13l-2 6h6M4 19h1m13-6 2 .5 2-5-2-.5"/></symbol>
+    <symbol id="move" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="ar" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="m4 20 16-16M4 12v8h8M12 4h8v8"/></symbol>
+    <symbol id="rot" viewBox="0 0 24 24"><path d="M3 12c0-4 4-8 9-8s9 4 9 9-4 8-9 8c-3 0-6-2-7-4M3 5v7h6"/></symbol>
+    <symbol id="adjust" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
+    <symbol id="triangle" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M5 3h14v18l-7-4-7 4Z"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  </svg>
+  <header>
+    <button id="brand" data-route="home"><img src="car.svg" alt="">下一辆，请进！</button>
+    <nav aria-label="主导航">
+      <button data-route="home">校园全景</button><button data-route="tour">跟车巡游</button><button data-route="lab">部署实验室</button>
+      <button data-route="study">选址对比</button><button data-route="model">模型研究</button><button data-route="notes">我的研究</button>
+      <button data-trip="findings">研究发现</button><button data-trip="decision">门岗决策</button>
+    </nav>
+    <div class="right">
+      <button id="returnScene" hidden><svg><use href="#back"/></svg><span>返回场景</span></button>
+      <button id="weatherBtn" aria-expanded="false"><svg><use href="#sun"/></svg><span>晴天</span><svg><use href="#down"/></svg></button>
+      <button class="square" id="full" title="全屏" aria-label="全屏"><svg><use href="#move"/></svg></button>
+    </div>
+    <div id="forecast" class="panel" hidden></div>
+  </header>
+  <main id="app" data-view="home">
+    <div id="stage">
+      <div id="campus">
+        <canvas id="bird" aria-label="未来校区三维场景，拖动旋转，按住 Shift 拖动平移，滚轮缩放。触屏可用双指缩放和平移。"></canvas>
+        <div id="shade"></div><div id="pins"></div>
+        <div id="zone" class="glassbar"><button data-sector="east">一期主校区</button><button data-sector="west">二期示意</button></div>
+        <button id="replayFilm" class="dark" aria-label="重播片头"><svg><use href="#triangle"/></svg>重播片头</button>
+        <button id="orbitReset" class="dark" title="复位到当前路段"><svg><use href="#rot"/></svg>复位</button>
+        <div id="routeBar" hidden>
+          <button class="dark" data-map><svg><use href="#pin"/></svg><span id="currentRoad"></span><svg><use href="#down"/></svg></button>
+          <button class="dark" id="reverse" title="切换行车方向">⇄ 调头</button>
+          <button class="dark" id="cruiseLink">沿路跟车</button>
+        </div>
+      </div>
+      <div id="intro">
+        <div class="location"><svg><use href="#pin"/></svg>苏州大学未来校区 · 车牌识别实验</div>
+        <h1>一辆车穿过校园，<br><span>哪里能看清车牌？</span></h1>
+        <div class="actions"><button class="gold" data-map><svg><use href="#pin"/></svg>全校选点</button>
+        <button class="glass" id="drive"><svg><use href="#triangle"/></svg>跟车巡游</button>
+        <button id="bendTest" data-trip="guide">选址挑战 <svg><use href="#ar"/></svg></button></div>
+      </div>
+      <div id="orient"><span>点车道布设 · 拖动旋转 · Shift 拖动平移 · 滚轮缩放</span><button class="dark" id="resetHome"><svg><use href="#rot"/></svg>复位</button></div>
+      <div id="rig" hidden>
+        <div class="rig-head"><button id="leave" aria-label="返回全景"><svg><use href="#back"/></svg></button><b id="rigName"></b><button id="rigReset">恢复预设</button></div>
+        <button id="miniFeed" aria-label="放大查看这个机位的识别画面">
+          <canvas id="miniFilm" width="352" height="198" aria-hidden="true"></canvas>
+          <span>当前取景 <b id="miniRead"></b><small>放大查看 ↗</small></span>
+        </button>
+        <div class="switches" id="rigPresets"></div>
+        <div id="sliders"></div>
+        <div id="rigActions" class="row"><button id="centerOn" class="subtle">对准车道</button><button class="subtle" id="pinHere"><svg><use href="#save"/></svg>加入巡游</button></div>
+        <p id="rigTip"></p>
+      </div>
+      <div id="film">
+        <canvas id="frame" width="1280" height="720" aria-label="机位实际渲染画面"></canvas>
+        <div id="box" hidden></div>
+        <div class="cameraLabel"><i></i><span id="cameraName"></span></div>
+        <button id="swap" aria-label="查看当前摄像头" title="查看当前摄像头"><svg><use href="#expand"/></svg></button>
+        <div id="filmTime"></div>
+        <div id="labResult" aria-live="polite"></div>
+      </div>
+      <div id="thumbBtns"><button id="prev" aria-label="上一机位">‹</button><span id="thumbLabel"></span><button id="next" aria-label="下一机位">›</button></div>
+      <div id="feedBar" hidden><button class="dark" data-map><svg><use href="#pin"/></svg><span id="roadTitle">选择路段</span></button><div class="switches" id="camSwitch"></div></div>
+      <button id="toLab" class="dark" hidden><svg><use href="#adjust"/></svg>调整机位</button>
+      <section id="tour" hidden aria-label="沿校园车道跟车">
+        <div class="tourTop">
+          <button class="dark" data-map><svg><use href="#pin"/></svg><span id="tripName"></span><svg><use href="#down"/></svg></button>
+          <div class="glassbar" id="follow"><button data-look="0">跟车</button><button data-look="1">斜上方</button><button data-look="2">俯视</button></div>
+          <button id="listCams" class="dark"><svg><use href="#cam"/></svg>沿途机位</button>
+        </div>
+        <div id="radar"><canvas width="402" height="338" aria-label="行车进度小地图"></canvas><div id="radarText"></div></div>
+        <div id="tripLabel"><span></span><b></b></div>
+        <div id="camList" class="panel" hidden></div>
+        <div class="timelineBox">
+          <div class="row cruiseHeadline"><div><b id="travelled"></b><small id="travelSpeed"></small></div><button id="followNext" class="subtle">到下一机位 →</button></div>
+          <div id="tourProgress"><input type="range" id="odometer" min="0" value="0" step=".1" aria-label="车辆沿路行驶位置"><div id="stationMarks"></div></div>
+          <div class="row">
+            <div class="tripActions">
+              <button class="gold square" id="travelToggle" aria-label="暂停"><svg><use href="#pause"/></svg></button>
+              <button id="travelRate" class="secondary">1×</button>
+              <button id="turnBack" class="secondary">⇄ 调头</button>
+            </div>
+            <button class="gold" id="dropCam"><svg><use href="#cam"/></svg>前方布点</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside id="side" class="panel" hidden>
+      <section id="labSettings">
+        <div class="row"><h2>部署实验室</h2><button class="subtle" data-compare>同帧对照 ↗</button></div>
+        <div class="previewSlot"></div>
+        <div class="row smallHead">光照与天气</div>
+        <div id="weatherLab" class="switches"></div>
+        <div class="pair">
+          <label>车速<select id="speed"><option value="10">10 km/h</option><option value="15">15 km/h</option><option value="20">20 km/h</option><option value="30">30 km/h</option></select></label>
+          <label>画面分辨率<select id="resolution"><option value="1280">1280 × 720</option><option value="960">960 × 540</option><option value="640">640 × 360</option></select></label>
+        </div>
+        <div class="row field"><span>虚拟车牌</span><button id="shuffle" class="subtle">换一辆</button></div>
+        <div class="row field"><span>识别模型</span><button id="modelBtn" class="subtle" data-route="model"></button></div>
+        <button class="gold wide" id="runTrial"><svg><use href="#triangle"/></svg>开始实验</button>
+        <button id="otherCams" class="wide secondary"><svg><use href="#cam"/></svg>我的机位</button>
+      </section>
+      <section id="readout">
+        <div class="row"><h2>车牌识别</h2><button class="subtle" data-route="model" id="algo"></button></div>
+        <div id="cropHolder"><canvas id="crop" width="352" height="112"></canvas><span id="noCrop">等待车辆进入画面</span></div>
+        <div class="row result"><b id="prediction"></b><span id="status"></span></div>
+        <div id="publicFrame" hidden><span></span><button class="subtle" data-trip="findings">回到案例 →</button></div>
+        <div class="row field"><span>虚拟车牌</span><b id="truth"></b></div>
+        <div class="row field"><span>当前条件</span><span id="environment"></span></div>
+        <div id="optics" title="物距和夹角由三维模型测量。正对牌面为 0°。框宽来自像素检测，可能框到其他蓝色物体。">
+          <div><small>镜头到车牌</small><b id="sightDistance">—</b></div>
+          <div><small>牌面斜视角</small><b id="incidence">—</b></div>
+          <div><small>检测框宽度</small><b id="boxWidth">—</b></div>
+        </div>
+        <div class="rule"></div>
+        <div class="row"><h3>本次行驶</h3><span id="count"></span><button class="subtle" data-compare>同帧对照 ↗</button></div>
+        <div id="progress"><i></i></div>
+        <div class="row field"><span>整牌读对</span><b id="hits"></b></div>
+        <div class="row field"><span title="从第 3 个连续读对的采样点起算，到达参考线的时间">连续读对 3 帧后余时</span><b id="lead"></b></div>
+        <button id="saveTrial" class="gold wide" disabled><svg><use href="#save"/></svg>保存到我的研究</button>
+        <button id="analyze" class="wide secondary">分析完整行程</button>
+        <button id="gateMeasure" class="wide secondary">用这个机位测放行 ↗</button>
+        <p id="feedback">同一张相机画面进入识别器，预设号码仅用于核对。每秒采样 5 次，推理较慢时按帧等待。</p>
+      </section>
+    </aside>
+    <div id="track" hidden>
+      <div class="row trackInfo"><b id="clipName">东门入校车道</b><div class="legend"><span>读对</span><span>读错</span><span>未读出</span><span>未分析</span></div></div>
+      <div class="row transport">
+        <button id="play" class="gold square" aria-label="播放"><svg><use href="#triangle"/></svg></button>
+        <button id="stepL" class="square" aria-label="上一个采样点">‹</button>
+        <div id="timeline"><div id="cells"></div><input id="scrub" type="range" value="0" min="0" max="24" aria-label="采样帧"></div>
+        <button id="stepR" class="square" aria-label="下一个采样点">›</button>
+        <output id="duration"></output>
+      </div>
+    </div>
+    <section id="research" hidden aria-labelledby="pageHeading">
+      <div class="pageTop">
+        <div class="pageName"><h1 id="pageHeading" tabindex="-1"></h1><span id="pageLead"></span></div>
+        <div id="pageTools"></div>
+      </div>
+      <div id="pageBody"></div>
+    </section>
+  </main>
+  <main id="journey" hidden>
+    <div class="jTop">
+      <div class="jWide jRow">
+        <a class="jBrand" href="#guide" data-trip="guide"><img src="./car.svg" alt="">下一辆，请进！</a>
+        <div class="jMenu" role="navigation" aria-label="轻量实验">
+          <a href="#guide" data-trip="guide">选址挑战</a><a href="#findings" data-trip="findings">研究发现</a><a href="#decision" data-trip="decision">门岗决策</a>
+        </div>
+        <button type="button" class="jScene" data-live="home">三维校园 <span aria-hidden="true">↗</span></button>
+      </div>
+      <div id="jStatus" hidden><div class="jWide jRow">
+        <span id="jProgressText" role="status"></span><progress id="jProgress" max="1" value="0"></progress>
+        <button id="jLoadAction"></button></div></div>
+    </div>
+    <div class="jWide">
+      <div id="jContent"></div>
+      <section id="originStory" class="jOrigin" hidden>
+        <div>
+          <span class="jKicker"><i></i>这个问题从哪儿来</span>
+          <h2>我把自己建模的校园，变成了试验场。</h2>
+          <p>车牌读错了，我想到的第一个问题是，摄像头装在哪儿？要是同一辆车从校门开到校内弯道，再赶上一场雨，原来的机位还合适吗？</p>
+          <p>在模型里，可以让同一辆车重走一遍，只改一个条件。这样，连一次认错车筐的经历，也能停下来仔细看。</p>
+          <button class="jText" data-live="home">进入校园自由选点 ↗</button>
+        </div>
+        <button id="originPoster" data-live="home" aria-label="进入未来校区三维全景"><img loading="lazy" alt="苏州大学未来校区三维校园模型" width="800" height="450"></button>
+      </section>
+      <details class="jMethod">
+        <summary>这些数字是怎么来的？</summary>
+        <div class="jMethods">
+          <div><h3>从校园模型到一帧画面</h3><p>在苏州大学未来校区的三维模型里，由虚拟摄像头拍下行驶中的车辆。镜头角度改变投影，天气改变光照、雾和噪声。校内路段取样区间为前方 24 至 2 米，东门取闸前 13.25 米。每秒采 5 帧。</p></div>
+          <div><h3>模型能看到什么</h3><p>只输入 1280 × 720 的摄像头画面。先用颜色和形状寻找蓝色单行车牌，再用合成字符 MLP 或原站 OCR 读字。完整号码与预设车牌逐字相同才算读对。没读出也计入总帧数。</p></div>
+          <div><h3>能说明什么</h3><p>这里展示的是预先运行的模拟记录，图像和回放已压缩。进入三维校园可以用原参数重新计算。不同设备渲染的边缘和纹理可能影响结果。模拟天气、合成车牌和单次通行无法代表真实校园的准确率。</p></div>
+        </div>
+        <button class="jOutline" id="exportExamples">下载逐帧数据与实验参数 ↓</button>
+        <p class="jCredit">刘燠提出校园选址和天气问题，提供自建的未来校区模型。片头基于模型用 AI 制作，网页实现、模拟取样与案例整理由 Codex 协助。所有车牌、名单与放行结果均用于课程模拟。</p>
+      </details>
+      <div class="jFoot"><span>苏州大学未来校区 · 课程模拟实验</span><div>
+        <a href="https://mufu520.github.io/liuyu-ai/#course">刘燠的主页 ↗</a>
+        <a href="https://mufu520.github.io/LicensePlateRecognition/classic.html" id="classicLink">早期照片实验 ↗</a>
+        <button data-live="notes">我的研究</button></div>
+      </div>
+    </div>
+  </main>
+  <dialog id="drawer" class="panel">
+    <div class="row drawerHead"><h2 id="drawerTitle"></h2><button class="square" id="exitDrawer" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+    <div id="drawerContent"></div>
+  </dialog>
+  <div id="notice" role="status" hidden></div>
+  <div id="loading"><img src="car.svg" alt=""><b>下一辆，请进！</b><span role="status">正在准备未来校区</span><progress max="1" value="0"></progress><a class="jOutline" href="#guide" data-trip="guide">先做选址挑战 →</a>
+    <noscript><p>请开启 JavaScript 以进行交互。北岸弯道的雨夜模拟中，入弯前、转弯处、出弯后分别读对 31、0、24 帧，各采样 40 帧。</p><a href="https://mufu520.github.io/liuyu-ai/">返回主页</a></noscript>
+  </div>
+  <section id="opening" hidden aria-label="《下一辆，请进！》校园片头">
+    <canvas id="ambientFilm" width="40" height="23" aria-hidden="true"></canvas>
+    <div id="cinema">
+      <video id="introVideo" muted playsinline preload="none" aria-label="苏州大学未来校区。校园双塔、镜池、林荫路和东门。换成一台摄像头呢？"></video>
+      <canvas id="arrival" width="1280" height="720" aria-hidden="true"></canvas>
+    </div>
+    <div class="openingTools">
+      <div class="openingTop"><span class="openingBrand"><img src="./car.svg" alt="">下一辆，请进！</span><button type="button" id="filmGuide" data-trip="guide">选址挑战</button><button type="button" id="skipFilm">跳过片头<svg><use href="#ar"/></svg></button></div>
+      <span id="filmPending" role="status">片头缓冲中，也可以直接开始选址挑战</span>
+      <button type="button" id="beginFilm" hidden><svg><use href="#triangle"/></svg>播放片头</button>
+      <div class="openingTrack">
+        <button id="toggleFilm" aria-label="暂停片头"><svg><use href="#pause"/></svg></button>
+        <span id="filmElapsed">00:00</span><input id="introSeek" aria-label="片头时间" type="range" min="0" max="24" step="0.01" value="0"><span id="filmTotal">00:24</span>
+        <button id="fullFilm" type="button" aria-label="全屏观看" title="全屏观看"><svg><use href="#move"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <script type="module">
+    import('./entry.js').catch(err => {
+      console.error(err);
+      document.querySelector('#opening').hidden=true
+      const el=document.querySelector('#loading'); el.hidden=false;
+      el.querySelector('span').textContent=location.protocol==='file:'?'请双击「下一辆请进-未来校区.html」，或用「启动网站」打开源码。':'网络仍未连接成功，请刷新页面。';
+      const link=el.querySelector('a');link.removeAttribute('data-trip');link.href=location.protocol==='file:'?'../下一辆请进-未来校区.html':location.href.split('#')[0];link.textContent=location.protocol==='file:'?'打开离线版':'重新加载';
+      el.querySelector('progress').hidden=true;
+    });
+  </script>
+</body>
+</html>

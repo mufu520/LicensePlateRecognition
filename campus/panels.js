@@ -120,7 +120,8 @@ export function panels({film,sim,toast,prepare,recognize,modelName,weatherNames,
     tools.innerHTML='<div class="row bookTools"><button class="gold" id="tryOne">去做实验 →</button><button id="downloadPage" class="secondary">导出展示页 ↓</button><button id="downloadBook" class="subtle">导出原始记录 ↓</button></div>'
     content.innerHTML='<div class="notesGrid"><section id="memo"><h2>观察手记</h2><p>同一辆车，在哪一段路更容易被看清？如果模型读错了车牌，你会先换机位、调镜头，还是换模型？</p>'+
       '<textarea maxlength="20000" aria-label="观察手记" placeholder="我想比较哪两处？我猜……&#10;&#10;回看第几帧时，我发现……&#10;&#10;如果去现场验证，我还需要看……"></textarea><p id="stored" role="status">手记只保存在当前浏览器，输入时自动保存。</p>'+
-      '<p id="reportStatus" role="status">导出的展示页包含手记、图表与按实验参数重绘的画面，可以离线打开。</p></section>'+
+      '<p id="reportStatus" role="status">导出的展示页包含手记、图表与按实验参数重绘的画面，可以离线打开。</p>'+
+      '<div class="publicShelf"><strong>公开研究案例</strong><p>这里的手记属于你。另有三组公开模拟记录，可以先回看，再试着复算。</p><button class="subtle" data-trip="findings">看北岸弯道误读 →</button><button class="subtle" data-trip="decision">试试门岗规则 →</button></div></section>'+
       '<section class="logbook"><div class="logHead row"><h2>实验记录</h2><div class="switches" id="filters"><button data-filter="all">全部</button><button data-filter="studyLog">选址对比 '+counts.studyLog+'</button><button data-filter="pairLog">同帧对照 '+counts.pairLog+'</button><button data-filter="trialLog">单机实验 '+counts.trialLog+'</button></div></div>'+
       '<div id="studyLog"></div><div id="pairLog"></div><div id="trialLog"><h3>单机实验 · '+book.items.length+'</h3>'+
       '<p>点色带查看当时的读数。校内机位取前方 24 至 2 米，东门取门岗前 13.25 米。参考线不同，请分开比较。以下均为三维模拟结果。</p>'+

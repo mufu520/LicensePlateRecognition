@@ -1,6 +1,7 @@
 import {weatherNames,nameOf,steps,frameT} from './scene.js'
 import {kit,chainage,roads,university,landmark,setup,aim,clamp,pathPoint} from './network.js'
 import {recognize,prepare} from './vision/index.js'
+import {remaining} from './policy.js'
 const $=s=>document.querySelector(s)
 const env=Object.entries(weatherNames).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(r))
@@ -14,7 +15,7 @@ const presets=[
 function summary(p,rows){
   const count=rows.filter(Boolean).length,hits=rows.filter(v=>v?.status==='ok').length
   const k=rows.findIndex((v,i)=>i>=2&&[v,rows[i-1],rows[i-2]].every(r=>r?.status==='ok'))
-  const lead=k<0?'尚未达成':(frameT(p)-k/5).toFixed(2)+' 秒'
+  const lead=k<0?'尚未达成':remaining(frameT(p),k)+' 秒'
   return {count,hits,k,lead}
 }
 const mark=p=>(p.rev?'反向 ':'正向 ')+chainage(roads[p.road],p.at,p.rev).toFixed(1)+' m'
@@ -66,7 +67,7 @@ export function makeStudy({sim,book,adopt,save,modelName,follow,inspectFrame,sho
   const cache=new Map(),drafts=new Map()
   let lastPreset=0,climates=['day','wet'],lastCustom=null
   return function study(config,resetCase=false){
-    if(resetCase)lastPreset=0
+    if(resetCase){lastPreset=0;climates=['day','wet']}
     const root=$('#research')
     $('#pageBody').innerHTML='<div class="row studySetup"><div id="studies" class="switches">'+presets.map(([name],i)=>'<button data-case="'+i+'">'+name+'</button>').join('')+
       '</div><div class="studyActions"><button class="subtle" id="tourStudy">跟车看这三处 →</button><button class="gold" id="runStudy"></button></div></div>'+

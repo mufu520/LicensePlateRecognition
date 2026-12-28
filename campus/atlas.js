@@ -1,6 +1,8 @@
 import {roadList,roads,university,nearestRoad,projectRoad,clamp,pathPoint,hypot,basis,shift,landmark,chainage} from './network.js'
 
 const $=q=>document.querySelector(q)
+import {twoFingers} from './gestures.js'
+const gestureLabel=(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)?'点车道选点 · 拖动平移 · 双指缩放':'点击车道选点 · 拖动平移 · 滚轮缩放'
 const regions=[
   {label:'全校',x:-151,y:0,w:695,h:734},
   {label:'教学区',x:30,y:0,w:339,h:296},
@@ -30,14 +32,14 @@ export function atlas({sim,context,setRoad,resolve,saved,remove,toast}){
       '<div id="mapSet"><label>行车线路 · '+roadList.length+' 条<select id="mapRoad"><option value="gate">东门入口 · 原实验</option>'+
       [['从东门出发',r=>r.entry],['一期校内车道',r=>!r.entry&&!r.west],['二期示意',r=>r.west]].map(([name,take])=>'<optgroup label="'+name+'">'+roadList.filter(take).map(r=>'<option value="'+r.key+'">'+r.name+' · '+Math.round(r.length)+' m</option>').join('')+'</optgroup>').join('')+'</select></label>'+
       '<p id="routeDesc"></p><div class="row field"><b id="atlasSpot"></b><button id="mapReverse" class="subtle">⇄ 调头</button></div>'+
-      '<canvas id="miniFeed" width="1280" height="720" aria-label="所选机位预览"></canvas>'+
+      '<canvas id="atlasPreview" width="1280" height="720" aria-label="所选机位预览"></canvas>'+
       '<p id="axisMsg"></p><button id="deployHere" class="wide gold">在这里布设 →</button><button id="driveHere" class="wide secondary">沿这条路跟车</button></div>'+
       '<div id="savedSpots"></div></div></div>'
     if(!sheet){
       sheet=document.createElement('canvas')
       src=sim.mapImage(sheet)
     }
-    const el=$('#atlasMap'),ctx=el.getContext('2d'),msg=$('#locatorMsg'),preview=$('#miniFeed')
+    const el=$('#atlasMap'),ctx=el.getContext('2d'),msg=$('#locatorMsg'),preview=$('#atlasPreview')
     let W,H,S
     const project=([x,y])=>[(x-cx)*S+W/2,(cy-y)*S+H/2]
     const unproject=(x,y)=>[(x-W/2)/S+cx,cy-(y-H/2)/S]
@@ -129,7 +131,7 @@ export function atlas({sim,context,setRoad,resolve,saved,remove,toast}){
       $('#atlasSpot').textContent=r?(selected.rev?'反向 ':'正向 ')+Math.round(chainage(r,selected.at,selected.rev))+' m 处':'东门入口'
       $('#axisMsg').textContent=reason||(r?'预览来车距机位约 12 米时的画面。点亮线选址，系统会避开路口、设施和水面。部分线路共用车道。':'校名石旁、红棚外沿和高位横杆都可以布设相机。')
       if(r?.west)$('#axisMsg').textContent+=' 二期为建模示意。'
-      msg.textContent=reason||'点击车道选点 · 拖动平移 · 滚轮缩放'
+      msg.textContent=reason||gestureLabel
       sim.camera(selected,Math.round((r?12:7.2)*18/selected.speed),preview)
       draw()
     }
@@ -162,6 +164,12 @@ export function atlas({sim,context,setRoad,resolve,saved,remove,toast}){
       return q
     }
     el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-.0015*e.deltaY),...pixel(e))},{passive:false})
+    twoFingers(el,()=>true,()=>{drag=null;hover=null},({scale:factor,dx,dy,x,y})=>{
+      if(!dialog.open||!S)return
+      const bounds=el.getBoundingClientRect()
+      cx-=dx/S;cy+=dy/S
+      zoom(factor,x-bounds.left,y-bounds.top)
+    })
     el.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,cx,cy};el.setPointerCapture(e.pointerId)}
     el.onpointermove=e=>{
       if(drag){
@@ -169,7 +177,7 @@ export function atlas({sim,context,setRoad,resolve,saved,remove,toast}){
       }else{
         hover=hit(e)
         el.style.cursor=hover?'crosshair':'grab'
-        msg.textContent=hover?(roads[hover.road]?.name||'东门入口')+' · 点击布设':'点击车道选点 · 拖动平移 · 滚轮缩放'
+        msg.textContent=hover?(roads[hover.road]?.name||'东门入口')+' · 点击布设':gestureLabel
       }
       draw()
     }
